@@ -14,6 +14,7 @@ Rule (handoff §07): no claim without logs. Every row names the test, what it pr
 | `plugin.processor` (Release, Xvfb) | 30 checks, 0 failures | |
 | core suites under ASan+UBSan | 3/3 pass, no reports | |
 | core suites under TSan | 3/3 pass, no reports | |
+| `plugin.processor` under ASan+UBSan (RelWithDebInfo, Xvfb) | 30 checks, 0 failures, no sanitizer or leak reports | timings in this log are sanitizer-inflated and not performance data |
 | Projucer 9.0.6 `--resave EpsilonCohesion.jucer` | OK: Xcode, VS2022 and Linux Makefile generated; 10/10 Xcode configs `GCC_OPTIMIZATION_LEVEL = 3` | |
 | pluginval | **not run locally**: the workspace tool policy blocked executing the downloaded binary. Runs in CI (Linux s8, macOS s5 + `auval`, Windows s5). | |
 
@@ -68,7 +69,7 @@ Rule (handoff §07): no claim without logs. Every row names the test, what it pr
 
 - [ ] macOS Intel / ARM build, tests, pluginval s5, auval
 - [ ] Windows build, tests, pluginval s5
-- [ ] Linux pluginval s8, ASan+UBSan plugin suite, TSan core
+- [ ] Linux pluginval s8 (ASan+UBSan plugin suite and TSan core already pass locally; CI repeats them)
 - [ ] Projucer → Xcode Debug build in CI
 - [ ] FL Studio local validation (owner): insert on Master, confirm no level change (null test against a bypassed copy), meters move, no CPU spikes
 - [ ] Eight-hour stress test (M3 gate, when processing exists)
