@@ -24,7 +24,24 @@ struct WaveColumn
     bool over[kMaxChannels] {};     // a sample above 0 dBFS occurred in this column
     bool valid = false;             // false for never-written slots
     bool gap = false;               // analysis frames were dropped inside this column
+    // Per-column sums for the phase lane (correlation over exactly this column's samples).
+    double sumSq[kMaxChannels] {};
+    double sumCross = 0.0;
+    std::int32_t paired = 0;
 };
+
+// Correlation over one column; returns false when undefined (silence below the
+// -90 dBFS floor, one channel silent, or no paired samples).
+inline bool columnCorrelation (const WaveColumn& col, double& r) noexcept
+{
+    if (! col.valid || col.paired <= 0) return false;
+    const double n = static_cast<double> (col.paired);
+    const double pl = col.sumSq[0] / n, pr = col.sumSq[1] / n;
+    const double floorPower = 1.0e-9; // -90 dBFS mean power, matches kSilenceFloorDbfs
+    if (pl < floorPower || pr < floorPower) return false;
+    r = std::clamp (col.sumCross / std::sqrt (col.sumSq[0] * col.sumSq[1]), -1.0, 1.0);
+    return true;
+}
 
 class WaveformRing
 {
@@ -72,6 +89,13 @@ public:
             pending.over[c] = pending.over[c] || s.overs > 0;
         }
         pending.gap = pending.gap || gapHere;
+        if (f.numChannels == 2 && f.ch[0].nonFinite == 0 && f.ch[1].nonFinite == 0)
+        {
+            pending.sumSq[0] += f.ch[0].sumSquares;
+            pending.sumSq[1] += f.ch[1].sumSquares;
+            pending.sumCross += f.sumCross;
+            pending.paired += f.pairedSamples;
+        }
 
         if (++framesInColumn == framesPerColumn)
         {

@@ -14,7 +14,7 @@ Shared protocol (handoff §07): each task records owner, branch, acceptance crit
 
 ## Tasks
 
-### T-001 · M1a transparent monitor, core meters and basic UI: **in review**
+### T-001 · M1a transparent monitor, core meters and basic UI: **merged (PR #2)**; UI redesign in PR #6
 - Owner: Claude · Branch: `claude/m1-transparent-monitor` · PR: opened from this branch against `main`
 - Acceptance criteria (handoff §06/§07, Issue #1):
   - [x] Monitor bit-identical: float and double, 44.1/48/88.2/96/176.4/192 kHz, blocks 1/17/64/511/1024/4096, input with NaN, ±Inf, −0.0, denormals and > 0 dBFS
@@ -26,7 +26,7 @@ Shared protocol (handoff §07): each task records owner, branch, acceptance crit
   - [x] Waveform ring: exact min/max per column, ordered wrap, dropped frames flagged as gaps
   - [x] Ideal inverting summer reference (Issue #1): gain, superposition, cancellation, permutation invariance, calibration
   - [x] CI green on macOS Intel, macOS ARM, Windows, Linux ASan/UBSan, Linux TSan; pluginval (Linux s8, macOS s5 + auval, Windows s5): runs 46478483800, 46481412556
-  - [ ] Projucer `.jucer` → Xcode Debug build green in CI (header-path fix pushed)
+  - [x] Projucer `.jucer` → Xcode Debug build green in CI (run 46496965076)
   - [ ] Owner opens the build in FL Studio (local validation is still required, handoff §06)
 - Dependencies: none
 - Evidence: `docs/TEST_MATRIX.md` and CI artifacts `evidence-*`

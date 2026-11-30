@@ -23,6 +23,7 @@ namespace cohesion
 {
 inline constexpr int kMaxChannels = 2;
 inline constexpr int kFrameLength = 64; // samples per frame (1.45 ms @ 44.1 kHz, 0.33 ms @ 192 kHz)
+inline constexpr int kPointsPerFrame = 4; // raw sample pairs kept per frame for the stereo-field view (every 16th sample)
 
 struct ChannelStats
 {
@@ -42,6 +43,7 @@ struct Frame
     ChannelStats ch[kMaxChannels] {};
     double sumCross = 0.0;     // sum of L*R over samples where both are finite
     std::int32_t pairedSamples = 0; // samples counted in sumCross
+    float points[kPointsPerFrame][kMaxChannels] {}; // actual samples (non-finite -> 0), for the stereo field
 };
 
 class AnalysisTap
@@ -86,6 +88,15 @@ public:
                 s.sumSquares += x * x;
                 if (a > 1.0) ++s.overs;
                 v[c] = x;
+            }
+            if (current.numSamples % (kFrameLength / kPointsPerFrame) == 0)
+            {
+                const int k = current.numSamples / (kFrameLength / kPointsPerFrame);
+                for (int c = 0; c < nc; ++c)
+                {
+                    const double x = static_cast<double> (channelData[c][i]);
+                    current.points[k][c] = std::isfinite (x) ? static_cast<float> (x) : 0.0f;
+                }
             }
             if (nc == 2 && allFinite)
             {

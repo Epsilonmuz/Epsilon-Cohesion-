@@ -44,6 +44,8 @@ Keep native DSP changes independently reviewable. Record commit SHA, test condit
 ![Epsilon Cohesion M1 editor, rendered from measured test-signal audio](docs/images/editor_m1.png)
 <sub>The real editor, rendered by the headless test suite from a deterministic test signal (described in [TEST_MATRIX](docs/TEST_MATRIX.md#test-signals-used-for-screenshots)). Every trace and number is measured by the plugin.</sub>
 
+**Answer Bar UI:** four plain-language answers (*Clipping? · Punch · Mono-safe? · Width*), a phase lane under the waveform, punch brackets on the meters, a stereo field drawn from real samples, and a **? Guide** button that explains every panel ([guide view](docs/images/editor_guide.png)).
+
 Native **Monitor** mode is implemented and verified in CI on Linux, macOS Intel and ARM, and Windows (pluginval, auval). Audio is bit-identical with zero latency; sample peak, RMS, correlation, mono fold-down and the waveform are all measured. LUFS/true peak, circuit models, summing, glue and masking are **not** implemented yet. Evidence: [docs/TEST_MATRIX.md](docs/TEST_MATRIX.md).
 
 ### Two browser pages

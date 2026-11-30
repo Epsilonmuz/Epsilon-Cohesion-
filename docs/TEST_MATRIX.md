@@ -65,10 +65,23 @@ Rule (handoff §07): no claim without logs. Every row names the test, what it pr
 
 `docs/images/editor_m1.png` is a render of the real editor fed by a **deterministic test signal**, not music: 55 Hz bass (R = −0.6·L, deliberately anti-correlated), a decaying 220 Hz tone, white-noise bursts once per second, and one +0.5 dBFS sample on L. Every value in the image is measured by the plugin from that signal.
 
+## UI redesign (Answer Bar), local run 2026-11-30
+
+| Check | Result |
+|---|---|
+| `core.answers`: crest of sine | 3.01030 dB (closed form 3.0103) |
+| `core.answers`: crest of uniform noise | 4.782 dB (closed form 4.771, finite sample) |
+| `core.answers`: phase-lane columns, identical / inverted | exactly +1 / −1 (1e‑9); silence undefined |
+| `core.answers`: stereo-field points = actual samples at every 16th position | exact (NaN → 0) |
+| `core.answers`: verdict thresholds (clipping exact at 1.0, mono, width) | pass |
+| `plugin.processor` after redesign | 35 checks, 0 failures; still bit-identical, 0 callback allocations |
+| Full editor paint, 1180×780 | 5.5 ms @1×, 8.6 ms @2× (Linux software renderer) |
+
 ## CI evidence
 
 | Run | Commit | Linux Release + pluginval s8 | Linux ASan+UBSan | Linux TSan | macOS Intel (i7-8700B) | macOS ARM | Windows | Projucer → Xcode |
 |---|---|---|---|---|---|---|---|---|
+| 46496965076 | `906dbd1` (main) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ Debug build of the generated Xcode project; bundle uploaded |
 | 46481412556 | `33c6f41` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ header paths (fixed next commit) |
 | 46478483800 | `09e8467` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | not run (no hosted runner) |
 | 46477298997 | `8d16e6c` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ i386 architecture (fixed `09e8467`) |
@@ -80,6 +93,6 @@ macOS Intel (`macos-15-intel`, i7-8700B, Apple clang 17, Xcode 16.4): universal 
 
 ## Pending (needs CI run or owner)
 
-- [ ] Projucer → Xcode Debug build green in CI (fix pushed; the CI step now keeps the full xcodebuild log)
+- [x] Projucer → Xcode Debug build green in CI (run 46496965076 on main)
 - [ ] FL Studio local validation (owner): insert on Master, null test against an inverted copy, meters move, no CPU spikes
 - [ ] Eight-hour stress test (M3 gate, when processing exists)
