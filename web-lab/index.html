@@ -70,7 +70,10 @@ input[type=range]{accent-color:var(--teal);width:150px;min-height:44px}
 .fields output{font-family:var(--mono);color:var(--ink)}
 .drop{border:1.5px dashed var(--grid2);border-radius:10px;padding:18px;text-align:center;color:var(--dim)}
 .drop.over{border-color:var(--teal);color:var(--teal)}
-.drop input{display:block;margin:10px auto 0;color:var(--dim);font-size:14px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.pick{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--tealD);border:1px solid var(--teal);color:#06110f;font-weight:700;cursor:pointer}
+.drop:focus-within .pick{outline:2px solid var(--teal);outline-offset:3px}
+#fileMsg{margin-top:8px}
 h2{font-size:18px;margin:26px 0 8px}
 p.small{font-size:14px;color:var(--dim);margin:4px 0 10px;max-width:80ch}
 .scroll{overflow-x:auto}
@@ -155,9 +158,12 @@ a{color:var(--teal)}
   </section>
   <section class="panel" aria-label="Your audio file">
     <div class="ptitle"><span>Your audio (measured, nothing uploaded)</span><span></span></div>
-    <div class="drop" id="drop">Drop a WAV, AIFF, MP3 or FLAC here, or choose one
-      <input type="file" id="file" accept="audio/*"></div>
-    <p class="small">The browser decodes the file in this page, at the device sample rate (it may resample). Readings follow playback; the report below covers the whole file.</p>
+    <div class="drop" id="drop">
+      <label for="file" class="pick">Choose audio file</label>
+      <input type="file" id="file" class="vh" accept=".wav,.wave,.aif,.aiff,.mp3,.m4a,.aac,.flac,.caf,.ogg,audio/*">
+      <div class="small" style="margin-top:8px">or drop a WAV, AIFF, MP3, M4A or FLAC here</div>
+      <div id="fileMsg" class="small" role="status" aria-live="polite"></div></div>
+    <p class="small">The file is read in this page and never uploaded. WAV files are read directly at their own sample rate; other formats are decoded by the browser, which may resample them. Readings follow playback; the report below covers the whole file.</p>
     <div id="report"></div>
   </section>
 </div>
@@ -458,22 +464,65 @@ function report(sig, name) {
   for (let i = 0; i < n; i++) { for (let c = 0; c < ch; c++) { const x = c ? R[i] : L[i]; const a = Math.abs(x); pk[c] = Math.max(pk[c], a); if (a > 1) ov[c]++; ss[c] += x * x; } if (ch === 2) cross += L[i] * R[i]; }
   const w = { filled: 1, n: 1, eff: () => n / sr, tot: () => ({ ss, cnt: [n, n], cross, paired: n }) };
   const cr = readCorr(w, ch);
-  const rows = [['File', name], ['Duration', (n / sr).toFixed(2) + ' s at ' + (sr / 1000).toFixed(1) + ' kHz (decoded)'], ['Channels', ch]];
+  const rows = [['File', name], ['Duration', (n / sr).toFixed(2) + ' s at ' + (sr / 1000).toFixed(1) + ' kHz'], ['Channels', ch]];
   for (let c = 0; c < ch; c++) { const nm = ch === 1 ? 'M' : c ? 'R' : 'L'; rows.push([`Sample peak ${nm}`, fmt(db(pk[c]), 2) + ' dBFS'], [`RMS ${nm} (whole file)`, fmt(pdb(ss[c] / n), 2) + ' dBFS'], [`Overs ${nm}`, ov[c]]); }
   rows.push(['Correlation (whole file)', cr.st === 'valid' ? fmt(cr.r, 3) : 'Undefined (' + cr.st + ')'], ['Mono fold-down (L+R)/2', cr.st === 'valid' || cr.st === 'oneSilent' ? fmt(cr.fold, 2) + ' dB' : '--']);
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   $('report').innerHTML = `<div class="scroll"><table><tbody>${rows.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td></tr>`).join('')}</tbody></table></div><p class="small">Sample peak, not true peak. RMS uses the peak-normalized convention (full-scale sine = −3.01 dBFS).</p>`;
 }
-async function loadFile(file) {
-  if (!file) return;
-  ensureCtx(); const ctx = S.ctx || new OfflineAudioContext(2, 1, 48000);
-  try {
-    const buf = await ctx.decodeAudioData(await file.arrayBuffer());
-    const ch = Math.min(2, buf.numberOfChannels), sig = { L: buf.getChannelData(0).slice(), R: ch === 2 ? buf.getChannelData(1).slice() : new Float32Array(buf.length), ch, sr: buf.sampleRate, label: 'YOUR FILE: ' + file.name.slice(0, 40), synthetic: false };
-    report(sig, file.name); useSignal(sig);
-  } catch (e) { $('report').innerHTML = '<p class="small" style="color:var(--amber)">This browser could not decode that file. Try a WAV.</p>'; }
+// Direct WAV reader: PCM 8/16/24/32-bit and IEEE float 32/64, incl. WAVE_FORMAT_EXTENSIBLE.
+// Exact samples at the file's own rate on every browser (no resampling).
+function readWav(ab) {
+  const v = new DataView(ab), tag = (o) => String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
+  if (ab.byteLength < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
+  let o = 12, fmt = null, data = null;
+  while (o + 8 <= ab.byteLength) {
+    const id = tag(o), size = v.getUint32(o + 4, true), body = o + 8;
+    if (id === 'fmt ') { let code = v.getUint16(body, true); if (code === 0xFFFE && size >= 26) code = v.getUint16(body + 24, true);
+      fmt = { code, ch: v.getUint16(body + 2, true), sr: v.getUint32(body + 4, true), align: v.getUint16(body + 12, true), bits: v.getUint16(body + 14, true) }; }
+    else if (id === 'data') data = { off: body, len: Math.min(size, ab.byteLength - body) };
+    o = body + size + (size & 1);
+  }
+  if (!fmt || !data || !fmt.ch || !fmt.align) return null;
+  const n = Math.floor(data.len / fmt.align), bps = fmt.bits / 8, ch = Math.min(2, fmt.ch);
+  const out = [new Float32Array(n), new Float32Array(n)];
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) {
+    const p = data.off + i * fmt.align + c * bps; let x;
+    if (fmt.code === 3) x = fmt.bits === 64 ? v.getFloat64(p, true) : v.getFloat32(p, true);
+    else if (fmt.code === 1) {
+      if (fmt.bits === 8) x = (v.getUint8(p) - 128) / 128;
+      else if (fmt.bits === 16) x = v.getInt16(p, true) / 32768;
+      else if (fmt.bits === 24) { let t = v.getUint8(p) | (v.getUint8(p + 1) << 8) | (v.getUint8(p + 2) << 16); if (t & 0x800000) t -= 0x1000000; x = t / 8388608; }
+      else if (fmt.bits === 32) x = v.getInt32(p, true) / 2147483648;
+      else return null;
+    } else return null;
+    out[c][i] = x;
+  }
+  return { L: out[0], R: ch === 2 ? out[1] : new Float32Array(n), ch, sr: fmt.sr, how: `WAV ${fmt.code === 3 ? 'float' : 'PCM'} ${fmt.bits}-bit, read directly` };
 }
-
+async function loadFile(file) {
+  const msg = $('fileMsg');
+  if (!file) return;
+  msg.style.color = 'var(--dim)'; msg.textContent = 'Reading ' + file.name + ' ...';
+  try {
+    const ab = await file.arrayBuffer();
+    let got = readWav(ab);
+    if (!got) {
+      ensureCtx();
+      const ctx = S.ctx || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 48000);
+      const buf = await new Promise((ok, bad) => { const r = ctx.decodeAudioData(ab.slice(0), ok, bad); if (r && r.then) r.then(ok, bad); });
+      const ch = Math.min(2, buf.numberOfChannels);
+      got = { L: buf.getChannelData(0).slice(), R: ch === 2 ? buf.getChannelData(1).slice() : new Float32Array(buf.length), ch, sr: buf.sampleRate, how: 'decoded by the browser at ' + (buf.sampleRate / 1000).toFixed(1) + ' kHz' };
+    }
+    if (!got.L.length) throw new Error('empty');
+    const sig = { L: got.L, R: got.R, ch: got.ch, sr: got.sr, label: 'YOUR FILE: ' + file.name.slice(0, 40), synthetic: false };
+    report(sig, file.name); useSignal(sig);
+    msg.style.color = 'var(--teal)'; msg.textContent = 'Loaded ' + file.name + ' (' + got.how + '). Press Play to listen.';
+  } catch (e) {
+    msg.style.color = 'var(--amber)';
+    msg.textContent = 'Could not read ' + file.name + '. Try a WAV file; this browser could not decode this format.';
+  }
+}
 // ---------------- Self-test (same vectors as tests/core/test_meters.cpp) ----------------
 function runTests() {
   const out = [], add = (name, m, e, tol, ok) => out.push({ name, m, e, tol, ok: ok ?? (Math.abs(m - e) <= tol || m === e) });
@@ -512,7 +561,7 @@ $('freeze').addEventListener('click', () => { S.frozen = !S.frozen; $('freeze').
 $('reset').addEventListener('click', () => peak.resetHold());
 $('listen').addEventListener('change', setListen);
 $('vol').addEventListener('input', () => { if (S.out) S.out.gain.value = +$('vol').value; });
-$('file').addEventListener('change', e => loadFile(e.target.files[0]));
+$('file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
 const dz = $('drop');
 dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
 dz.addEventListener('dragleave', () => dz.classList.remove('over'));
