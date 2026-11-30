@@ -325,7 +325,9 @@ TEST_CASE ("Editor snapshots and paint cost (evidence)")
 
 int main (int argc, char** argv)
 {
-    std::setvbuf (stdout, nullptr, _IOLBF, 0); // keep log lines even if a test crashes
+    // Unbuffered: keeps log lines if a test crashes. (_IOLBF with size 0 is an
+    // invalid parameter on MSVC and fast-fails with 0xc0000409.)
+    std::setvbuf (stdout, nullptr, _IONBF, 0);
     juce::ScopedJuceInitialiser_GUI gui;
     evidenceDir = argc > 1 ? juce::File (juce::String (argv[1])) : juce::File::getCurrentWorkingDirectory().getChildFile ("evidence");
     return check::runAll ("plugin");
