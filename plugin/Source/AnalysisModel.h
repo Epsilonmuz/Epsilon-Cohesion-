@@ -9,6 +9,7 @@
 #include "PluginProcessor.h"
 
 #include "cohesion/Meters.h"
+#include "cohesion/Verdicts.h"
 #include "cohesion/WaveformRing.h"
 
 #include <array>
@@ -18,6 +19,7 @@ class AnalysisModel
 public:
     static constexpr std::size_t kWaveColumns = 2048;   // fixed resolution over the chosen span
     static constexpr std::size_t kMaxFramesPerUpdate = 1 << 15;
+    static constexpr std::size_t kFieldPoints = 2048;   // newest real sample pairs for the stereo field
 
     struct Snapshot
     {
@@ -37,6 +39,10 @@ public:
         std::size_t waveColumns = kWaveColumns; // newest columns of `wave` that cover the span
         std::array<cohesion::WaveColumn, kWaveColumns> wave {};
         bool frozen = false;
+
+        // Stereo field: actual (L, R) samples, every 16th sample, oldest first.
+        std::array<std::array<float, 2>, kFieldPoints> field {};
+        std::size_t fieldCount = 0;
     };
 
     explicit AnalysisModel (CohesionProcessor& p) : proc (p)
@@ -67,6 +73,7 @@ public:
             overflowBase = proc.tap().frames().overflows();
             rate = 0.0; // force re-prepare on the first new frame
             framesAnalysed = 0;
+            pointCount = pointHead = 0;
         }
 
         const double hostRate = proc.currentSampleRate();
@@ -88,6 +95,13 @@ public:
             window.push (f);
             peak.push (f);
             if (! snap.frozen) wave.push (f);
+            if (f.numChannels == 2)
+                for (int k = 0; k < cohesion::kPointsPerFrame; ++k)
+                {
+                    pointRing[pointHead] = { f.points[k][0], f.points[k][1] };
+                    pointHead = (pointHead + 1) % kFieldPoints;
+                    pointCount = std::min (pointCount + 1, kFieldPoints);
+                }
         }
         framesAnalysed += n;
         if (n > 0) lastDataMs = nowMs;
@@ -104,6 +118,12 @@ public:
         snap.waveColumns = activeColumns;
         snap.waveSpanSeconds = static_cast<double> (wave.samplesPerColumn()) * static_cast<double> (activeColumns) / std::max (rate, 1.0);
         if (! snap.frozen) wave.copyLatest (snap.wave.data(), kWaveColumns);
+        if (! snap.frozen)
+        {
+            snap.fieldCount = pointCount;
+            for (std::size_t i = 0; i < pointCount; ++i)
+                snap.field[i] = pointRing[(pointHead + kFieldPoints - pointCount + i) % kFieldPoints];
+        }
         return n > 0;
     }
 
@@ -129,5 +149,7 @@ private:
     std::size_t activeColumns = kWaveColumns;
     std::uint32_t seenGeneration = 0xffffffffu;
     std::uint64_t overflowBase = 0, framesAnalysed = 0;
+    std::array<std::array<float, 2>, kFieldPoints> pointRing {};
+    std::size_t pointHead = 0, pointCount = 0;
     Snapshot snap;
 };

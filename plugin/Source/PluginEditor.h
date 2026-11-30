@@ -13,7 +13,10 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    static constexpr int kBaseWidth = 1120, kBaseHeight = 660;
+    static constexpr int kBaseWidth = 1180, kBaseHeight = 780;
+
+    // Test hook: toggle guide mode without a click.
+    void setGuideForTest (bool on) { guideButton.setToggleState (on, juce::sendNotificationSync); }
 
     // Test hook: drain analysis and repaint synchronously (used by headless tests).
     void pumpAnalysisForTest (double nowMs) { model.update (nowMs); }
@@ -26,12 +29,14 @@ private:
 
     CohesionProcessor& proc;
     AnalysisModel model;
+    AnswerBar answers { model.snapshot() };
     WaveformView waveform { model.snapshot() };
     LevelMeterView levels { model.snapshot() };
     CorrelationView correlation { model.snapshot() };
+    StereoFieldView field { model.snapshot() };
 
     juce::ComboBox rmsWindow, waveSpan;
-    juce::TextButton freeze { "Freeze" }, resetPeaks { "Reset peaks" };
+    juce::TextButton freeze { "Freeze" }, resetPeaks { "Reset peaks" }, guideButton { "? Guide" };
     juce::Label rmsLabel { {}, "RMS window" }, spanLabel { {}, "History" };
 
     juce::ComponentBoundsConstrainer constrainer;

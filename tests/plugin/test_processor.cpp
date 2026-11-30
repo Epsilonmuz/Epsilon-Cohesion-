@@ -322,6 +322,18 @@ TEST_CASE ("Editor snapshots and paint cost (evidence)")
         juce::FileOutputStream out (file);
         EXPECT (out.openedOk() && juce::PNGImageFormat().writeImageToStream (img, out));
     }
+    {   // Guide mode render
+        editor->setGuideForTest (true);
+        juce::Image img (juce::Image::ARGB, CohesionEditor::kBaseWidth * 2, CohesionEditor::kBaseHeight * 2, true);
+        juce::Graphics g (img);
+        g.addTransform (juce::AffineTransform::scale (2.0f));
+        editor->paintEntireComponent (g, true);
+        auto file = evidenceDir.getChildFile ("editor_guide_2x.png");
+        file.deleteFile();
+        juce::FileOutputStream out (file);
+        EXPECT (out.openedOk() && juce::PNGImageFormat().writeImageToStream (img, out));
+        editor->setGuideForTest (false);
+    }
 }
 
 TEST_CASE ("Manual screenshots: real editor in documented states (evidence)")

@@ -26,7 +26,7 @@ void styleButton (juce::TextButton& b, bool toggle)
 
 CohesionEditor::CohesionEditor (CohesionProcessor& p) : AudioProcessorEditor (p), proc (p), model (p)
 {
-    for (auto* v : std::initializer_list<juce::Component*> { &waveform, &levels, &correlation })
+    for (auto* v : std::initializer_list<juce::Component*> { &answers, &waveform, &levels, &correlation, &field })
         addAndMakeVisible (v);
 
     for (int i = 0; i < 4; ++i)
@@ -38,12 +38,17 @@ CohesionEditor::CohesionEditor (CohesionProcessor& p) : AudioProcessorEditor (p)
     waveSpan.setTooltip ("Time covered by the waveform history. Changing it restarts the history.");
     freeze.setTooltip ("Freeze the waveform view. Meters keep measuring.");
     resetPeaks.setTooltip ("Clear latched maximum, over and non-finite counters.");
+    guideButton.setTooltip ("Show a plain-language explanation on every panel.");
 
     for (auto* c : { &rmsWindow, &waveSpan }) { styleCombo (*c); addAndMakeVisible (c); }
     styleButton (freeze, true);
     styleButton (resetPeaks, false);
+    styleButton (guideButton, true);
+    guideButton.setColour (juce::TextButton::buttonOnColourId, theme::teal.withAlpha (0.22f));
+    guideButton.setColour (juce::TextButton::textColourOnId, theme::teal);
     addAndMakeVisible (freeze);
     addAndMakeVisible (resetPeaks);
+    addAndMakeVisible (guideButton);
     for (auto* l : { &rmsLabel, &spanLabel })
     {
         l->setColour (juce::Label::textColourId, theme::inkDim);
@@ -55,6 +60,10 @@ CohesionEditor::CohesionEditor (CohesionProcessor& p) : AudioProcessorEditor (p)
     waveSpan.onChange = [this] { model.setWaveSpanSeconds (kSpans[juce::jlimit (0, 3, waveSpan.getSelectedItemIndex())]); storeUiState(); };
     freeze.onClick = [this] { model.setFrozen (freeze.getToggleState()); };
     resetPeaks.onClick = [this] { model.resetPeaks(); };
+    guideButton.onClick = [this] {
+        const bool on = guideButton.getToggleState();
+        for (auto* v : std::initializer_list<SnapshotView*> { &answers, &waveform, &levels, &correlation, &field }) { v->guide = on; v->repaint(); }
+    };
 
     restoreUiState();
 
@@ -98,8 +107,8 @@ void CohesionEditor::timerCallback()
     const bool idleRefresh = (tick % 30) == 0; // keeps status text (e.g. "no input") current
     if (changed || idleRefresh)
     {
-        if ((tick & 1u) == 0) waveform.repaint();
-        else { levels.repaint(); correlation.repaint(); }
+        if ((tick & 1u) == 0) { waveform.repaint(); field.repaint(); }
+        else { answers.repaint(); levels.repaint(); correlation.repaint(); }
     }
     if (idleRefresh)
         repaint (getLocalBounds().removeFromBottom (juce::roundToInt (30.0f * scale)));
@@ -169,7 +178,7 @@ void CohesionEditor::resized()
 {
     scale = (float) getWidth() / (float) kBaseWidth;
     const float s = scale;
-    for (auto* v : std::initializer_list<SnapshotView*> { &waveform, &levels, &correlation }) v->scale = s;
+    for (auto* v : std::initializer_list<SnapshotView*> { &answers, &waveform, &levels, &correlation, &field }) v->scale = s;
 
     auto area = getLocalBounds().reduced (juce::roundToInt (20.0f * s), 0);
     auto header = area.removeFromTop (juce::roundToInt (64.0f * s));
@@ -178,22 +187,30 @@ void CohesionEditor::resized()
     // Controls on the right of the header.
     auto controls = header.removeFromBottom (juce::roundToInt (40.0f * s)).removeFromTop (juce::roundToInt (26.0f * s));
     const auto w = [s] (float v) { return juce::roundToInt (v * s); };
+    guideButton.setBounds (controls.removeFromRight (w (92)));
+    controls.removeFromRight (w (8));
     resetPeaks.setBounds (controls.removeFromRight (w (104)));
     controls.removeFromRight (w (8));
     freeze.setBounds (controls.removeFromRight (w (80)));
     controls.removeFromRight (w (16));
-    waveSpan.setBounds (controls.removeFromRight (w (80)));
-    spanLabel.setBounds (controls.removeFromRight (w (64)));
+    waveSpan.setBounds (controls.removeFromRight (w (76)));
+    spanLabel.setBounds (controls.removeFromRight (w (60)));
     controls.removeFromRight (w (8));
-    rmsWindow.setBounds (controls.removeFromRight (w (92)));
+    rmsWindow.setBounds (controls.removeFromRight (w (90)));
     rmsLabel.setBounds (controls.removeFromRight (w (84)));
     for (auto* l : { &rmsLabel, &spanLabel }) l->setFont (theme::ui (12.0f * s));
 
+    // Answer bar: the first thing the eye lands on.
+    answers.setBounds (area.removeFromTop (w (100)));
+    area.removeFromTop (w (12));
+
     auto right = area.removeFromRight (w (300));
     area.removeFromRight (w (12));
-    levels.setBounds (right);
-    auto bottom = area.removeFromBottom (w (200));
+    auto bottom = area.removeFromBottom (w (168));
     area.removeFromBottom (w (12));
     correlation.setBounds (bottom);
+    field.setBounds (right.removeFromBottom (w (168)));
+    right.removeFromBottom (w (12));
+    levels.setBounds (right);
     waveform.setBounds (area);
 }

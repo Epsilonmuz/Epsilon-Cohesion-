@@ -19,6 +19,7 @@
 
 namespace cohesion
 {
+inline constexpr double kSilenceFloorDbfs = -90.0; // mean power floor (DECISIONS D-006; review requested)
 // ---------------------------------------------------------------------------
 // Sliding window of frame statistics (shared by RMS and correlation).
 // Window length is quantized to whole frames; effectiveSeconds() reports the
@@ -62,6 +63,7 @@ public:
         }
         e.cross = f.sumCross;
         e.paired = static_cast<double> (f.pairedSamples);
+        for (int c = 0; c < kMaxChannels; ++c) e.peak[c] = f.ch[c].peak;
 
         ring[head] = e;
         head = (head + 1) % ring.size();
@@ -78,10 +80,11 @@ public:
         double count[kMaxChannels] {};
         double cross = 0.0;
         double paired = 0.0;
+        float peak[kMaxChannels] {};   // max |x| (window total = max over entries)
 
         void add (const Entry& o) noexcept
         {
-            for (int c = 0; c < kMaxChannels; ++c) { sumSq[c] += o.sumSq[c]; count[c] += o.count[c]; }
+            for (int c = 0; c < kMaxChannels; ++c) { sumSq[c] += o.sumSq[c]; count[c] += o.count[c]; peak[c] = std::max (peak[c], o.peak[c]); }
             cross += o.cross; paired += o.paired;
         }
     };
@@ -120,7 +123,23 @@ struct RmsReading
     double dbfs[kMaxChannels] { -std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity() };
     double windowSeconds = 0.0;
     bool windowFull = false;     // false while the window is still filling after a reset
+    float windowPeak[kMaxChannels] {};  // max |x| inside the same window (linear)
+    // Crest factor over the window: 20*log10(max channel peak / sqrt(mean channel power)).
+    // Undefined (valid=false) below the silence floor.
+    bool crestValid = false;
+    double crestDb = 0.0;
 };
+
+inline void computeCrest (RmsReading& r, int channels) noexcept
+{
+    const int nc = std::min (channels, kMaxChannels);
+    double power = 0.0, peak = 0.0;
+    for (int c = 0; c < nc; ++c) { power += r.meanSquare[c]; peak = std::max (peak, static_cast<double> (r.windowPeak[c])); }
+    power /= std::max (1, nc);
+    const double floorPower = units::dbToLinear (kSilenceFloorDbfs) * units::dbToLinear (kSilenceFloorDbfs);
+    r.crestValid = r.valid && power >= floorPower && peak > 0.0;
+    r.crestDb = r.crestValid ? 20.0 * std::log10 (peak / std::sqrt (power)) : 0.0;
+}
 
 inline RmsReading readRms (const FrameWindow& w, int channels) noexcept
 {
@@ -134,9 +153,12 @@ inline RmsReading readRms (const FrameWindow& w, int channels) noexcept
         r.valid = true;
         r.meanSquare[c] = std::max (0.0, t.sumSq[c] / t.count[c]);
         r.dbfs[c] = units::powerToDb (r.meanSquare[c]);
+        r.windowPeak[c] = t.peak[c];
     }
+    computeCrest (r, channels);
     return r;
 }
+
 
 // ---------------------------------------------------------------------------
 // Stereo correlation and mono fold-down.
@@ -155,7 +177,7 @@ enum class CorrelationStatus
     noData
 };
 
-inline constexpr double kSilenceFloorDbfs = -90.0; // mean power floor (DECISIONS D-006; review requested)
+
 
 struct CorrelationReading
 {
