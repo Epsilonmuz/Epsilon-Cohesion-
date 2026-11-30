@@ -45,5 +45,6 @@ Shared protocol (handoff §07): each task records owner, branch, acceptance crit
 ### T-004 … M3–M6: see handoff §07. Created when T-002/T-003 land.
 
 ## Log
+- 2026-11-30 · Claude · Merged `main@19bef71` (owner's README presentation + `docs/index.html`) into the branch. PR CI had stopped because of the README conflict. `main`'s README text is kept verbatim with M1a status appended below it; `docs/index.html` is untouched and published at the Pages root, with the web lab at `/lab/`. **Owner:** two browser pages now exist; decide whether to keep both or merge them.
 - 2026-11-30 · Claude · CI green on all platforms; Projucer header paths were per-exporter, now per-configuration (found by the Xcode CI job).
 - 2026-11-30 · Claude · M0 audit + M1a implementation on `claude/m1-transparent-monitor`. Local Linux evidence recorded in TEST_MATRIX.md. pluginval was not run locally (tool policy in Claude's workspace blocked executing the downloaded binary); it runs in CI.

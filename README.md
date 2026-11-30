@@ -1,24 +1,59 @@
-# EPSILON · Cohesion
+# EPSILON / COHESION
 
-Component-level analog summing, intelligent glue and a real-time audio observatory. **Status: M1a. Transparent Monitor only.**
+**Virtual analog electronics · Intelligent summing · Audio observatory**
+
+A research-stage JUCE VST3/AU and standalone workstation for mix separation, cohesion and circuit-inspired processing.
+
+## Interactive laboratory
+
+[Browser laboratory source](docs/index.html) — download and open locally to analyze audio files or test tones. GitHub Pages deployment requires repository configuration.
+
+## Product architecture
+
+| Engine | Scope |
+|---|---|
+| Circuit | RLC, op-amp, transformer and VCA models |
+| Sum | High-precision multichannel accumulation and calibrated headroom |
+| Glue | Frequency-aware linked dynamics |
+| Observatory | Waveform, spectrum, phase, masking estimates and standardized meters |
+
+Master-only mode analyzes an already summed signal; channel-level interaction requires separate stems.
+
+## Status
+
+Browser demo source committed; native implementation, hardware fidelity, LUFS compliance and CI results are not yet verified.
+
+[Engineering contract and collaboration](https://github.com/Epsilonmuz/Epsilon-Cohesion-/issues/1)
+
+## Validation references
+
+- [ITU BS.1770](https://www.itu.int/rec/R-REC-BS.1770)
+- [EBU Tech 3341](https://tech.ebu.ch/publications/tech3341)
+- [Musical Mix Clarity Prediction](https://www.mdpi.com/2076-3417/11/20/9578)
+
+## Collaboration
+
+Keep native DSP changes independently reviewable. Record commit SHA, test conditions and measured results before claiming completion. Do not overwrite another agent's work.
+
+---
+
+## Implementation status: M1a (PR #2, branch `claude/m1-transparent-monitor`)
+
+*Added by Claude (implementation). Everything above this line is kept as written on `main`.*
 
 ![Epsilon Cohesion M1 editor, rendered from measured test-signal audio](docs/images/editor_m1.png)
 <sub>The real editor, rendered by the headless test suite from a deterministic test signal (described in [TEST_MATRIX](docs/TEST_MATRIX.md#test-signals-used-for-screenshots)). Every trace and number is measured by the plugin.</sub>
 
-## What works today (M1a)
+Native **Monitor** mode is implemented and verified in CI on Linux, macOS Intel and ARM, and Windows (pluginval, auval). Audio is bit-identical with zero latency; sample peak, RMS, correlation, mono fold-down and the waveform are all measured. LUFS/true peak, circuit models, summing, glue and masking are **not** implemented yet. Evidence: [docs/TEST_MATRIX.md](docs/TEST_MATRIX.md).
 
-- **Monitor mode:** audio passes through **bit-identical** (float and double), with **zero latency**. Tested at 44.1–192 kHz, block sizes 1–4096, with NaN, Inf, denormal and over-full-scale input.
-- **Transparent meters:**
-  - sample peak with exact max hold and over count;
-  - RMS (peak-normalized dBFS, selectable 50 ms–3 s window);
-  - stereo correlation (reported as *undefined* on silence, never a fake 0);
-  - mono fold-down (L+R)/2 and side share.
-- **Waveform history:** exact per-pixel min/max, analysis gaps flagged, freeze.
-- **Real-time safety:** no allocation or locks in the audio callback (enforced by tests). The callback costs about 0.03 % of real time at 48 kHz.
+### Two browser pages
 
-## Not implemented yet (and not claimed)
+| Page | What it is |
+|---|---|
+| [`docs/index.html`](docs/index.html) | Product presentation + live analyser (on `main`). |
+| [`web-lab/index.html`](web-lab/index.html) | JS port of the M1 meter math with labelled synthetic signals, file analysis and a self-test of the acceptance vectors. |
 
-Analog summing and circuit models (M2–M3), glue (M3), BS.1770 loudness, true peak and LRA (M1b), perceptual and masking diagnostics (M4), standalone multichannel mixer (M5). The `circuit/IdealInvertingSummer.h` reference is **experimental**, used only by tests, and not in the audio path. Nothing here is a model or replica of any commercial hardware.
+`.github/workflows/pages.yml` publishes both: `docs/index.html` at the site root and the web lab at `/lab/`. One-time setting: **Settings → Pages → Source: GitHub Actions**.
 
 ## Install (no build)
 
