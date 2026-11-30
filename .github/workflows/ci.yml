@@ -204,6 +204,9 @@ jobs:
   # ---------------------------------------------------------------------------
   projucer-bundle:
     name: Projucer bundle (Xcode from .jucer)
+    # Runs after the macOS builds: three concurrent macOS jobs exceeded the hosted
+    # runner capacity ("job was not acquired by Runner", run 46478483800).
+    needs: [macos]
     runs-on: macos-15
     timeout-minutes: 75
     steps:

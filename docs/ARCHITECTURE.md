@@ -62,7 +62,7 @@ Epsilon-Cohesion-/
 │  ├─ plugin/ *   processor integration, allocation guard, editor snapshots
 │  └─ vectors/    M1b+: ITU/EBU loudness vectors, SPICE fixtures (provenance-tracked)
 ├─ spice/         M2: ngspice netlists + reference waveforms
-├─ web-lab/       M4: browser lab (synthetic signals, clearly labelled)
+├─ web-lab/ *     browser lab: JS port of M1 meters, labelled synthetic signals or user files, self-test
 ├─ scripts/ *     packaging, .jucer optimisation check
 ├─ docs/ *        AUDIT, ARCHITECTURE, DECISIONS, HANDOFF, RESEARCH, TEST_MATRIX, LICENSES
 └─ .github/workflows/ci.yml *

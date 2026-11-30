@@ -37,6 +37,11 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure -V
 ```
 
+## Manual and web lab
+
+- **Manual:** illustrated user manual (every control and readout, workflows, creator tips) — images and callout key in [`docs/manual/`](docs/manual/).
+- **Web lab:** [`web-lab/index.html`](web-lab/index.html) runs the M1 meter math in a browser on labelled synthetic signals or your own audio file, with a built-in self-test of the acceptance vectors. It is published to GitHub Pages by `.github/workflows/pages.yml` once Pages is set to *GitHub Actions* in the repository settings.
+
 ## Engineering docs
 
 | Doc | Purpose |

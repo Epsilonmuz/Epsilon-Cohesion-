@@ -14,6 +14,7 @@
 #include "PluginProcessor.h"
 
 #include <atomic>
+#include <functional>
 #include <chrono>
 #include <cstring>
 #include <limits>
@@ -317,6 +318,43 @@ TEST_CASE ("Editor snapshots and paint cost (evidence)")
         const double ms = std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now() - start).count() / frames;
         std::printf ("    info full-editor software paint @%.0fx: %.2f ms/frame (budget 33.3 ms @30 FPS, 16.7 ms @60 FPS)\n", scale, ms);
         auto file = evidenceDir.getChildFile ("editor_testsignal_" + juce::String ((int) scale) + "x.png");
+        file.deleteFile();
+        juce::FileOutputStream out (file);
+        EXPECT (out.openedOk() && juce::PNGImageFormat().writeImageToStream (img, out));
+    }
+}
+
+TEST_CASE ("Manual screenshots: real editor in documented states (evidence)")
+{
+    // Each state is produced by feeding the plugin a labelled deterministic signal.
+    struct State { const char* name; std::function<void (std::vector<float>&, std::vector<float>&)> make; };
+    const double rate = 48000.0;
+    const size_t n = (size_t) rate * 3;
+    auto tone = sig::sine (220.0, 0.25, rate, n);
+    auto hiss = sig::noise (9, 0.05, n);
+    std::vector<State> states {
+        { "silence",  [&] (auto& l, auto& r) { l.assign (n, 0.0f); r.assign (n, 0.0f); } },
+        { "mono",     [&] (auto& l, auto& r) { l = tone; r = tone; } },
+        { "inverted", [&] (auto& l, auto& r) { l = tone; r = sig::scaled (tone, -1.0f); } },
+        { "wide",     [&] (auto& l, auto& r) { l.resize (n); r.resize (n); for (size_t i = 0; i < n; ++i) { l[i] = tone[i] + hiss[i]; r[i] = tone[i] * 0.4f - hiss[i]; } } },
+    };
+    for (auto& st : states)
+    {
+        CohesionProcessor p;
+        p.setRateAndBufferSizeDetails (rate, 512);
+        p.prepareToPlay (rate, 512);
+        auto editor = openEditor (p);
+        juce::AudioBuffer<float> warm (2, 1); warm.clear(); juce::MidiBuffer midi; p.processBlock (warm, midi);
+        editor->pumpAnalysisForTest (0.0);
+        std::vector<float> l, r;
+        st.make (l, r);
+        feed (p, l, r, 512);
+        editor->pumpAnalysisForTest (10.0);
+        juce::Image img (juce::Image::ARGB, CohesionEditor::kBaseWidth * 2, CohesionEditor::kBaseHeight * 2, true);
+        juce::Graphics g (img);
+        g.addTransform (juce::AffineTransform::scale (2.0f));
+        editor->paintEntireComponent (g, true);
+        auto file = evidenceDir.getChildFile (juce::String ("manual_") + st.name + "_2x.png");
         file.deleteFile();
         juce::FileOutputStream out (file);
         EXPECT (out.openedOk() && juce::PNGImageFormat().writeImageToStream (img, out));
