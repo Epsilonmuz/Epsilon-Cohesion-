@@ -1,0 +1,16 @@
+EPSILON COHESION (development build, M1) - macOS install
+
+1. Double-click Epsilon-Cohesion-<version>-macOS.pkg and follow the installer.
+   It copies, with no build needed:
+     VST3       -> /Library/Audio/Plug-Ins/VST3/Epsilon Cohesion.vst3
+     AU         -> /Library/Audio/Plug-Ins/Components/Epsilon Cohesion.component
+     Standalone -> /Applications/Epsilon Cohesion.app
+2. This development package is not yet signed/notarized. If macOS blocks it:
+   right-click the .pkg > Open > Open. If a plugin is still blocked, run in Terminal:
+     sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/Epsilon Cohesion.vst3"
+     sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/Components/Epsilon Cohesion.component"
+3. FL Studio: Options > Manage plugins > Find more plugins, then insert
+   "Epsilon Cohesion" on the Master track.
+
+M1 is Monitor mode only: audio passes through bit-identical with zero latency.
+Summing, glue and perceptual diagnostics are not implemented yet.
