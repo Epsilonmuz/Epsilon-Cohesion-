@@ -1,0 +1,8 @@
+build*/
+Builds/
+JUCE/
+dist/
+evidence/
+.DS_Store
+*.xcuserstate
+.vs/

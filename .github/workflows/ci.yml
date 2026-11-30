@@ -1,0 +1,256 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JUCE_TAG: "9.0.6"
+  PLUGINVAL_VERSION: "v1.0.4"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Linux: sanitizers + headless plugin tests + pluginval (fast feedback, free)
+  # ---------------------------------------------------------------------------
+  linux:
+    name: Linux ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Release + pluginval
+            flags: -DCMAKE_BUILD_TYPE=Release
+            plugin: ON
+            pluginval: true
+          - name: ASan+UBSan
+            flags: -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCOHESION_SANITIZE=ON
+            plugin: ON
+            pluginval: false
+          - name: TSan (core)
+            flags: -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCOHESION_TSAN=ON
+            plugin: OFF
+            pluginval: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record environment
+        run: |
+          echo "commit=$GITHUB_SHA arch=$(uname -m) runner=${{ runner.os }}/${{ runner.arch }}" | tee env.txt
+          c++ --version | head -1 | tee -a env.txt
+          cmake --version | head -1 | tee -a env.txt
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build xvfb libx11-dev libxext-dev libfreetype-dev libfontconfig1-dev
+      - name: Configure
+        run: cmake -S . -B build -G Ninja ${{ matrix.flags }} -DCOHESION_BUILD_PLUGIN=${{ matrix.plugin }} -DCOHESION_LINUX_TEST_BENCH=ON
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        run: xvfb-run -a ctest --test-dir build --output-on-failure -V 2>&1 | tee test-log.txt; test ${PIPESTATUS[0]} -eq 0
+      - name: pluginval (VST3, strictness 8)
+        if: matrix.pluginval
+        run: |
+          curl --fail --location --retry 3 -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_Linux.zip"
+          unzip -q pv.zip -d pv
+          xvfb-run -a ./pv/pluginval --strictness-level 8 --validate-in-process --output-dir pluginval-logs \
+            --validate "build/plugin/EpsilonCohesion_artefacts/Release/VST3/Epsilon Cohesion.vst3" 2>&1 | tee pluginval-log.txt
+          test ${PIPESTATUS[0]} -eq 0
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-linux-${{ strategy.job-index }}
+          path: |
+            env.txt
+            test-log.txt
+            pluginval-log.txt
+            build/evidence/*.png
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # macOS: Intel (matches the 2019 i9 MacBook Pro) and Apple Silicon.
+  # Universal binaries; tests run the native slice on each runner.
+  # ---------------------------------------------------------------------------
+  macos:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+          - runner: macos-15
+            arch: arm64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record environment
+        run: |
+          echo "commit=$GITHUB_SHA arch=$(uname -m) runner=${{ matrix.runner }}" | tee env.txt
+          sysctl -n machdep.cpu.brand_string | tee -a env.txt
+          clang++ --version | head -1 | tee -a env.txt
+          xcodebuild -version | head -1 | tee -a env.txt
+      - name: Projucer project is optimised in every configuration
+        run: python3 scripts/check_jucer_optimised.py EpsilonCohesion.jucer
+      - name: Configure (universal)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -V 2>&1 | tee test-log.txt; test ${PIPESTATUS[0]} -eq 0
+      - name: Verify universal binary
+        run: lipo -info "build/plugin/EpsilonCohesion_artefacts/Release/VST3/Epsilon Cohesion.vst3/Contents/MacOS/Epsilon Cohesion" | tee -a env.txt
+      - name: pluginval (VST3 + AU, strictness 5)
+        run: |
+          curl --fail --location --retry 3 -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_macOS.zip"
+          ditto -x -k pv.zip pv
+          PV="$(find pv -name pluginval.app -type d | head -1)/Contents/MacOS/pluginval"
+          xattr -dr com.apple.quarantine pv || true
+          "$PV" --strictness-level 5 --validate "build/plugin/EpsilonCohesion_artefacts/Release/VST3/Epsilon Cohesion.vst3" 2>&1 | tee pluginval-log.txt
+          test ${PIPESTATUS[0]} -eq 0
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build/plugin/EpsilonCohesion_artefacts/Release/AU/Epsilon Cohesion.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          auval -v aufx Ecoh Epsi 2>&1 | tee auval-log.txt
+          test ${PIPESTATUS[0]} -eq 0
+      - name: Package (zip + installer .pkg)
+        if: matrix.arch == 'arm64'
+        run: bash scripts/package_macos.sh build/plugin/EpsilonCohesion_artefacts/Release dist
+      - name: Upload plugin
+        if: matrix.arch == 'arm64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Epsilon-Cohesion-macOS-universal
+          path: dist/*
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-macos-${{ matrix.arch }}
+          path: |
+            env.txt
+            test-log.txt
+            pluginval-log.txt
+            auval-log.txt
+            build/evidence/*.png
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # Windows (MSVC)
+  # ---------------------------------------------------------------------------
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record environment
+        shell: bash
+        run: echo "commit=$GITHUB_SHA arch=$PROCESSOR_ARCHITECTURE runner=windows-2022 msvc=VS2022" | tee env.txt
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        shell: bash
+        run: ctest --test-dir build -C Release --output-on-failure -V 2>&1 | tee test-log.txt; test ${PIPESTATUS[0]} -eq 0
+      - name: pluginval (VST3, strictness 5)
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_Windows.zip"
+          7z x pv.zip -opv > /dev/null
+          ./pv/pluginval.exe --strictness-level 5 --validate "build/plugin/EpsilonCohesion_artefacts/Release/VST3/Epsilon Cohesion.vst3" 2>&1 | tee pluginval-log.txt
+          test ${PIPESTATUS[0]} -eq 0
+      - name: Package
+        shell: bash
+        run: |
+          mkdir dist
+          cp scripts/INSTALL-windows.txt dist/INSTALL.txt
+          cp -r "build/plugin/EpsilonCohesion_artefacts/Release/VST3/Epsilon Cohesion.vst3" dist/
+          cp -r build/plugin/EpsilonCohesion_artefacts/Release/Standalone dist/Standalone
+          cp scripts/install-windows.ps1 dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Epsilon-Cohesion-Windows-x64
+          path: dist/*
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-windows
+          path: |
+            env.txt
+            test-log.txt
+            pluginval-log.txt
+            build/evidence/*.png
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # Projucer bundle: proves the double-click .jucer workflow end to end.
+  # Projucer resaves the project, the generated Xcode project builds in Debug
+  # (which must be optimised), and the zip ships .jucer + JUCE + Builds/.
+  # ---------------------------------------------------------------------------
+  projucer-bundle:
+    name: Projucer bundle (Xcode from .jucer)
+    # Runs after the macOS builds: three concurrent macOS jobs exceeded the hosted
+    # runner capacity ("job was not acquired by Runner", run 46478483800).
+    needs: [macos]
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check optimisation in every configuration
+        run: python3 scripts/check_jucer_optimised.py EpsilonCohesion.jucer
+      - name: Fetch JUCE ${{ env.JUCE_TAG }}
+        run: git clone --depth 1 --branch "$JUCE_TAG" https://github.com/juce-framework/JUCE.git JUCE
+      - name: Build Projucer
+        run: |
+          cmake -S JUCE -B projucer-build -DCMAKE_BUILD_TYPE=Release -DJUCE_BUILD_EXTRAS=ON -DJUCE_BUILD_EXAMPLES=OFF
+          cmake --build projucer-build --target Projucer --parallel 4
+      - name: Resave .jucer (generate Builds/)
+        run: |
+          P="$(find projucer-build -name Projucer -type f -perm -u+x | head -1)"
+          "$P" --resave EpsilonCohesion.jucer
+          grep -o "GCC_OPTIMIZATION_LEVEL = [0-9s]*" Builds/MacOSX/*.xcodeproj/project.pbxproj | sort | uniq -c | tee jucer-optimisation.txt
+          ! grep -q "GCC_OPTIMIZATION_LEVEL = 0" Builds/MacOSX/*.xcodeproj/project.pbxproj
+      - name: Build generated Xcode project (Debug, like Xcode Run)
+        run: |
+          set +e
+          xcodebuild -project Builds/MacOSX/EpsilonCohesion.xcodeproj -target "EpsilonCohesion - VST3" -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO build > xcode-debug-build.txt 2>&1
+          status=$?
+          grep -E "error:|warning: .*(core|plugin)/" xcode-debug-build.txt | head -40 || true
+          tail -5 xcode-debug-build.txt
+          exit $status
+      - name: Assemble bundle
+        run: |
+          rm -rf JUCE/.git JUCE/examples
+          mkdir -p bundle/Epsilon-Cohesion
+          cp -R EpsilonCohesion.jucer Builds core plugin JUCE docs README.md bundle/Epsilon-Cohesion/
+          rm -rf bundle/Epsilon-Cohesion/Builds/MacOSX/build
+          cd bundle && ditto -c -k --sequesterRsrc Epsilon-Cohesion ../Epsilon-Cohesion-Projucer.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Epsilon-Cohesion-Projucer
+          path: Epsilon-Cohesion-Projucer.zip
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-projucer
+          path: |
+            jucer-optimisation.txt
+            xcode-debug-build.txt
+          if-no-files-found: ignore

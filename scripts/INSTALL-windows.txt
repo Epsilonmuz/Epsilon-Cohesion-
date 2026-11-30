@@ -1,0 +1,9 @@
+EPSILON COHESION (development build, M1) - Windows install
+
+Option A (no admin prompt needed beyond UAC): right-click install-windows.ps1 >
+"Run with PowerShell". It copies "Epsilon Cohesion.vst3" to
+C:\Program Files\Common Files\VST3\.
+Option B: copy the "Epsilon Cohesion.vst3" folder to C:\Program Files\Common Files\VST3\ yourself.
+
+FL Studio: Options > Manage plugins > Find more plugins, insert on the Master track.
+The Standalone folder contains the standalone app (no install needed).

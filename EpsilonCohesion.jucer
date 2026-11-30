@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Epsilon Cohesion Projucer project. Open by double-clicking (JUCE icon).
+     Expects JUCE 9.0.6 at ./JUCE (the "Projucer bundle" CI artifact includes it).
+     Every configuration is optimised (optimisation="3"), Debug included, so Xcode
+     "Run" stays real-time on an Intel Mac. CI fails if any config is unoptimised.
+     Plugin codes Epsi/Ecoh are permanent (docs/DECISIONS.md D-008). -->
+<JUCERPROJECT id="eCoh01" name="EpsilonCohesion" projectType="audioplug" useAppConfig="0"
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" version="0.1.0"
+              companyName="Epsilon Sounds" companyWebsite="https://github.com/Epsilonmuz"
+              bundleIdentifier="com.epsilonsounds.cohesion" cppLanguageStandard="17"
+              displaySplashScreen="0" reportAppUsage="0"
+              pluginFormats="buildAU,buildStandalone,buildVST3" pluginCharacteristicsValue=""
+              pluginName="Epsilon Cohesion" pluginDesc="Transparent monitor, summing and glue observatory"
+              pluginManufacturer="Epsilon Sounds" pluginManufacturerCode="Epsi" pluginCode="Ecoh"
+              pluginVST3Category="Analyzer,Fx" pluginAUMainType="'aufx'" defines="JUCE_WEB_BROWSER=0&#10;JUCE_USE_CURL=0&#10;JUCE_VST3_CAN_REPLACE_VST2=0&#10;JUCE_DISPLAY_SPLASH_SCREEN=0">
+  <MAINGROUP id="eCohMG" name="EpsilonCohesion">
+    <GROUP id="f31bbd" name="Source">
+      <FILE id="6cb54d" name="PluginProcessor.h" compile="0" resource="0" file="plugin/Source/PluginProcessor.h"/>
+      <FILE id="584462" name="PluginProcessor.cpp" compile="1" resource="0" file="plugin/Source/PluginProcessor.cpp"/>
+      <FILE id="091111" name="PluginEditor.h" compile="0" resource="0" file="plugin/Source/PluginEditor.h"/>
+      <FILE id="77eb4c" name="PluginEditor.cpp" compile="1" resource="0" file="plugin/Source/PluginEditor.cpp"/>
+      <FILE id="dde576" name="AnalysisModel.h" compile="0" resource="0" file="plugin/Source/AnalysisModel.h"/>
+    </GROUP>
+    <GROUP id="71ff71" name="UI">
+      <FILE id="4509e1" name="Theme.h" compile="0" resource="0" file="plugin/Source/ui/Theme.h"/>
+      <FILE id="523ad4" name="Views.h" compile="0" resource="0" file="plugin/Source/ui/Views.h"/>
+      <FILE id="63cc69" name="Views.cpp" compile="1" resource="0" file="plugin/Source/ui/Views.cpp"/>
+    </GROUP>
+    <GROUP id="83168e" name="Core">
+      <FILE id="ac185b" name="Units.h" compile="0" resource="0" file="core/include/cohesion/Units.h"/>
+      <FILE id="5396a6" name="SpscQueue.h" compile="0" resource="0" file="core/include/cohesion/SpscQueue.h"/>
+      <FILE id="ec9192" name="AnalysisTap.h" compile="0" resource="0" file="core/include/cohesion/AnalysisTap.h"/>
+      <FILE id="fe119a" name="Meters.h" compile="0" resource="0" file="core/include/cohesion/Meters.h"/>
+      <FILE id="907823" name="WaveformRing.h" compile="0" resource="0" file="core/include/cohesion/WaveformRing.h"/>
+      <FILE id="4ed046" name="IdealInvertingSummer.h" compile="0" resource="0" file="core/include/cohesion/circuit/IdealInvertingSummer.h"/>
+    </GROUP>
+  </MAINGROUP>
+  <EXPORTFORMATS>
+    <XCODE_MAC targetFolder="Builds/MacOSX">
+      <CONFIGURATIONS>
+        <CONFIGURATION isDebug="1" name="Debug" optimisation="3" headerPath="../../core/include&#10;../../plugin/Source" targetName="Epsilon Cohesion"
+                       osxCompatibility="12.0" macOSDeploymentTarget="12.0"/>
+        <CONFIGURATION isDebug="0" name="Release" optimisation="3" headerPath="../../core/include&#10;../../plugin/Source" targetName="Epsilon Cohesion"
+                       osxCompatibility="12.0" macOSDeploymentTarget="12.0"/>
+      </CONFIGURATIONS>
+      <MODULEPATHS>
+        <MODULEPATH id="juce_audio_basics" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_devices" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_formats" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_plugin_client" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors_headless" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_utils" path="JUCE/modules"/>
+        <MODULEPATH id="juce_core" path="JUCE/modules"/>
+        <MODULEPATH id="juce_data_structures" path="JUCE/modules"/>
+        <MODULEPATH id="juce_events" path="JUCE/modules"/>
+        <MODULEPATH id="juce_graphics" path="JUCE/modules"/>
+        <MODULEPATH id="juce_gui_basics" path="JUCE/modules"/>
+        <MODULEPATH id="juce_gui_extra" path="JUCE/modules"/>
+      </MODULEPATHS>
+    </XCODE_MAC>
+    <VS2022 targetFolder="Builds/VisualStudio2022">
+      <CONFIGURATIONS>
+        <CONFIGURATION isDebug="1" name="Debug" optimisation="3" headerPath="../../core/include&#10;../../plugin/Source" targetName="Epsilon Cohesion"/>
+        <CONFIGURATION isDebug="0" name="Release" optimisation="3" headerPath="../../core/include&#10;../../plugin/Source" targetName="Epsilon Cohesion"/>
+      </CONFIGURATIONS>
+      <MODULEPATHS>
+        <MODULEPATH id="juce_audio_basics" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_devices" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_formats" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_plugin_client" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors_headless" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_utils" path="JUCE/modules"/>
+        <MODULEPATH id="juce_core" path="JUCE/modules"/>
+        <MODULEPATH id="juce_data_structures" path="JUCE/modules"/>
+        <MODULEPATH id="juce_events" path="JUCE/modules"/>
+        <MODULEPATH id="juce_graphics" path="JUCE/modules"/>
+        <MODULEPATH id="juce_gui_basics" path="JUCE/modules"/>
+        <MODULEPATH id="juce_gui_extra" path="JUCE/modules"/>
+      </MODULEPATHS>
+    </VS2022>
+    <LINUX_MAKE targetFolder="Builds/LinuxMakefile">
+      <CONFIGURATIONS>
+        <CONFIGURATION isDebug="1" name="Debug" optimisation="3" headerPath="../../core/include&#10;../../plugin/Source" targetName="EpsilonCohesion"/>
+        <CONFIGURATION isDebug="0" name="Release" optimisation="3" headerPath="../../core/include&#10;../../plugin/Source" targetName="EpsilonCohesion"/>
+      </CONFIGURATIONS>
+      <MODULEPATHS>
+        <MODULEPATH id="juce_audio_basics" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_devices" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_formats" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_plugin_client" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors_headless" path="JUCE/modules"/>
+        <MODULEPATH id="juce_audio_utils" path="JUCE/modules"/>
+        <MODULEPATH id="juce_core" path="JUCE/modules"/>
+        <MODULEPATH id="juce_data_structures" path="JUCE/modules"/>
+        <MODULEPATH id="juce_events" path="JUCE/modules"/>
+        <MODULEPATH id="juce_graphics" path="JUCE/modules"/>
+        <MODULEPATH id="juce_gui_basics" path="JUCE/modules"/>
+        <MODULEPATH id="juce_gui_extra" path="JUCE/modules"/>
+      </MODULEPATHS>
+    </LINUX_MAKE>
+  </EXPORTFORMATS>
+  <MODULES>
+    <MODULE id="juce_audio_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_devices" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_formats" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_plugin_client" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_processors" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_processors_headless" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_utils" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_core" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_data_structures" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_events" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_graphics" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_gui_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_gui_extra" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+  </MODULES>
+  <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1" JUCE_VST3_CAN_REPLACE_VST2="0" JUCE_WEB_BROWSER="0" JUCE_USE_CURL="0"/>
+  <LIVE_SETTINGS/>
+</JUCERPROJECT>

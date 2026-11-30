@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epsilon Cohesion Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE work: a measuring instrument for producers, calm and exact
+   IDEA the Cohesion plugin faceplate itself, opened up on a bench with a signal generator beside it
+   PICTURE live waveform, level bars, correlation and vectorscope, drawn from measured samples
+   COLOUR graphite ground in both themes (one visual world), teal signal, amber risk, red over
+   TYPE Inter for words, JetBrains Mono for numbers only
+   LAYOUT laptop: scopes left, levels right, controls under; phone: scopes, levels, controls stacked */
+:root{color-scheme:dark;--bg:#0f1114;--panel:#171a1f;--edge:#262b32;--grid:#2c323a;--grid2:#3b434d;--ink:#e9edf0;--dim:#98a2ac;--faint:#6b7580;--teal:#4fd1c5;--tealD:#2b8f88;--amber:#ffb547;--red:#ff5a52;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding:16px max(2.5vw,16px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding:6px 0 16px}
+.brand{display:flex;align-items:baseline;gap:14px}
+.word{font-weight:700;letter-spacing:.28em;font-size:20px;position:relative;padding-bottom:6px}
+.word svg{position:absolute;left:0;bottom:-4px;width:112px;height:10px}
+.prod{color:var(--dim);font-size:20px;letter-spacing:.16em}
+h1{font-size:15px;font-weight:600;margin:0;color:var(--dim)}
+.badge{border:1px solid var(--amber);color:var(--amber);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.badge.file{border-color:var(--teal);color:var(--teal)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px 14px;position:relative}
+.ptitle{font-size:12.5px;font-weight:700;color:var(--dim);display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ptitle span:last-child{font-weight:600;font-family:var(--mono);color:var(--dim)}
+.flag{color:var(--amber)!important;font-family:Inter,sans-serif!important}
+.flag.red{color:var(--red)!important}
+.panel{display:flex;flex-direction:column}
+.fig{position:relative;height:300px;flex:1 1 auto}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.levels .fig{height:360px;flex:0 0 auto}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;margin-top:12px}
+.scope .fig{height:220px}
+.readouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px;margin-top:8px}
+.ro{display:flex;justify-content:space-between;gap:6px;font-size:13px}
+.ro b{font-family:var(--mono);font-size:14px;white-space:nowrap}
+.ro span{color:var(--faint);font-weight:600;font-size:12px}
+.corrbar{position:relative;height:16px;background:var(--bg);border-radius:4px;margin:18px 0 22px}
+.corrbar i{position:absolute;top:-6px;bottom:-6px;width:1px;background:var(--grid)}
+.corrbar i.z{background:var(--grid2)}
+.corrbar i em{position:absolute;top:24px;left:-20px;width:40px;text-align:center;font:11px var(--mono);color:var(--faint);font-style:normal}
+.needle{position:absolute;top:-6px;width:6px;margin-left:-3px;height:28px;border-radius:3px;background:var(--teal);transition:left .08s linear}
+.needle.risk{background:var(--amber)}
+.cnums{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px;align-items:end}
+.big{font:600 30px/1.1 var(--mono)}
+.lab{font-size:12px;color:var(--faint);font-weight:600}
+.val{font:600 16px var(--mono);white-space:nowrap}
+.note{font-size:13px;color:var(--dim);min-height:20px;margin-top:6px}
+.note.risk{color:var(--amber)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+button,select,input[type=number]{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;min-height:44px;padding:0 14px}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--grid2)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button.on{color:var(--amber);border-color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,var(--panel))}
+button.primary{background:var(--tealD);border-color:var(--teal);color:#06110f;min-width:110px}
+label.c{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:14px}
+input[type=range]{accent-color:var(--teal);width:150px;min-height:44px}
+.sources{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px}
+.fields label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+.fields output{font-family:var(--mono);color:var(--ink)}
+.drop{border:1.5px dashed var(--grid2);border-radius:10px;padding:18px;text-align:center;color:var(--dim)}
+.drop.over{border-color:var(--teal);color:var(--teal)}
+.drop input{display:block;margin:10px auto 0;color:var(--dim);font-size:14px}
+h2{font-size:18px;margin:26px 0 8px}
+p.small{font-size:14px;color:var(--dim);margin:4px 0 10px;max-width:80ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--edge)}
+th{color:var(--faint);font-size:12px;font-weight:700}
+td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+.pass{color:var(--teal);font-weight:700}.fail{color:var(--red);font-weight:700}
+.status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font:12.5px var(--mono);color:var(--dim);border-top:1px solid var(--edge);padding-top:8px;margin-top:12px}
+.status .warn{color:var(--amber)}
+a{color:var(--teal)}
+@media(max-width:900px){.grid,.row2,.sources{grid-template-columns:minmax(0,1fr)}.levels .fig{height:260px}}
+@media(max-width:600px){.fig{height:220px}.cnums{grid-template-columns:1fr 1fr}.cnums>div:first-child{grid-column:1/-1}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.needle{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><span class="word">EPSILON<svg viewBox="0 0 112 10" aria-hidden="true"><path id="wordwave" fill="none" stroke="#4fd1c5" stroke-width="1.4"/></svg></span><span class="prod">COHESION</span></div>
+  <h1>Browser lab · M1 meter math in JavaScript, not the plugin itself</h1>
+  <span class="badge" id="srcBadge">SYNTHETIC TEST SIGNAL</span>
+</header>
+
+<div class="controls" role="toolbar" aria-label="Transport and display">
+  <button class="primary" id="play">Play</button>
+  <label class="c" for="rmsWin">RMS window
+    <select id="rmsWin"><option value="0.05">50 ms</option><option value="0.3" selected>300 ms</option><option value="1">1 s</option><option value="3">3 s</option></select></label>
+  <label class="c" for="hist">History
+    <select id="hist"><option value="2">2 s</option><option value="4" selected>4 s</option><option value="10">10 s</option><option value="30">30 s</option></select></label>
+  <button id="freeze" aria-pressed="false">Freeze</button>
+  <button id="reset">Reset peaks</button>
+  <label class="c" for="listen">Listen
+    <select id="listen"><option value="st">Stereo</option><option value="mono">Mono (L+R)/2</option><option value="side">Side (L−R)/2</option></select></label>
+  <label class="c" for="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.5"></label>
+</div>
+
+<div class="grid">
+  <section class="panel" aria-label="Waveform">
+    <div class="ptitle"><span>Stereo waveform · sample min / max</span><span><span id="wFlags" class="flag"></span> <span id="span">4.0 s</span></span></div>
+    <div class="fig"><canvas id="wave"></canvas></div>
+  </section>
+  <section class="panel levels" aria-label="Levels">
+    <div class="ptitle"><span>Levels · dBFS</span><span></span></div>
+    <div class="fig"><canvas id="lvl"></canvas></div>
+    <div class="readouts" id="ro"></div>
+  </section>
+</div>
+
+<div class="row2">
+  <section class="panel" aria-label="Correlation">
+    <div class="ptitle"><span>Stereo correlation · mono fold-down</span><span id="cwin">300 ms window</span></div>
+    <div class="corrbar" id="cbar"><div class="needle" id="needle" style="left:50%;display:none"></div></div>
+    <div class="cnums">
+      <div><div class="big" id="cval">No data</div></div>
+      <div><div class="lab">MONO (L+R)/2</div><div class="val" id="fold">--</div></div>
+      <div><div class="lab">SIDE SHARE</div><div class="val" id="side">--</div></div>
+    </div>
+    <div class="note" id="cnote"></div>
+  </section>
+  <section class="panel scope" aria-label="Vectorscope">
+    <div class="ptitle"><span>Vectorscope</span><span>M up · S across</span></div>
+    <div class="fig"><canvas id="vs"></canvas></div>
+  </section>
+</div>
+
+<div class="status"><span id="stL">-- kHz · 2 ch · stopped</span><span id="stR">All traces measured from the signal shown in the badge</span></div>
+
+<h2>Source</h2>
+<div class="sources">
+  <section class="panel" aria-label="Signal generator">
+    <div class="ptitle"><span>Synthetic test signal (labelled, generated here)</span><span></span></div>
+    <div class="fields">
+      <label for="gType">Signal<select id="gType"><option value="demo">Demo mix (bass, tone, bursts)</option><option value="sine">Sine</option><option value="white">White noise</option><option value="pink">Pink noise</option><option value="silence">Silence</option></select></label>
+      <label for="gSt">Stereo<select id="gSt"><option value="same">Identical L = R</option><option value="inv">Inverted R = −L</option><option value="quad">90° phase (sine)</option><option value="left">Hard left</option><option value="indep">Independent (decorrelated)</option><option value="part">Partial correlation</option></select></label>
+      <label for="gLvl">Peak level <output id="oLvl">−6.0 dBFS</output><input type="range" id="gLvl" min="-60" max="3" step="0.5" value="-6"></label>
+      <label for="gFreq">Sine frequency <output id="oFreq">1000 Hz</output><input type="range" id="gFreq" min="0" max="1" step="0.001" value="0.566"></label>
+      <label for="gR">Target correlation <output id="oR">+0.50</output><input type="range" id="gR" min="-1" max="1" step="0.05" value="0.5"></label>
+      <label class="c" for="gOver" style="display:flex"><input type="checkbox" id="gOver"> One +0.5 dBFS spike per loop on L</label>
+    </div>
+    <p class="small">Signals are 10-second loops generated at the audio device's sample rate. Peak level is the largest sample of the loop.</p>
+  </section>
+  <section class="panel" aria-label="Your audio file">
+    <div class="ptitle"><span>Your audio (measured, nothing uploaded)</span><span></span></div>
+    <div class="drop" id="drop">Drop a WAV, AIFF, MP3 or FLAC here, or choose one
+      <input type="file" id="file" accept="audio/*"></div>
+    <p class="small">The browser decodes the file in this page, at the device sample rate (it may resample). Readings follow playback; the report below covers the whole file.</p>
+    <div id="report"></div>
+  </section>
+</div>
+
+<h2>Self-test: the M1 acceptance vectors</h2>
+<p class="small">Runs this page's meter code on the same vectors as the plugin's C++ tests (handoff §06, Issue #1). It needs no audio device. <button id="copyTests" style="margin-left:8px">Copy results</button></p>
+<div class="scroll"><table id="tests"><thead><tr><th>Check</th><th>Measured</th><th>Expected</th><th>Tolerance</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+<p class="small">Source and plugin: <a href="https://github.com/Epsilonmuz/Epsilon-Cohesion-">github.com/Epsilonmuz/Epsilon-Cohesion-</a>. The plugin is the reference; if this page and the plugin ever disagree, the plugin's tests decide.</p>
+</div>
+
+<script>
+{
+// ---------------- Meter engine: a port of core/include/cohesion (M1) ----------------
+const FL = 64, FLOOR_DB = -90, REL = 20 / 1.7, COLS = 2048;
+const db = x => x > 1e-10 ? 20 * Math.log10(x) : -Infinity;
+const pdb = p => p > 1e-20 ? 10 * Math.log10(p) : -Infinity;
+const f32 = Math.fround;
+const chanStats = () => ({ mn: 0, mx: 0, pk: 0, ss: 0, ov: 0, nf: 0 });
+const newFrame = (i, ch) => ({ index: i, n: 0, ch, c: [chanStats(), chanStats()], cross: 0, paired: 0 });
+
+class Tap {
+  constructor(ch) { this.reset(ch); }
+  reset(ch) { this.ch = ch; this.next = 0; this.start(); }
+  start() { this.cur = newFrame(this.next++, this.ch); this.seen = [false, false]; }
+  push(l, r, emit) {
+    const v = [l, r]; let all = true;
+    for (let c = 0; c < this.ch; c++) {
+      const x = v[c], s = this.cur.c[c];
+      if (!Number.isFinite(x)) { s.nf++; all = false; continue; }
+      if (!this.seen[c]) { s.mn = s.mx = x; this.seen[c] = true; } else { s.mn = Math.min(s.mn, x); s.mx = Math.max(s.mx, x); }
+      const a = Math.abs(x); s.pk = Math.max(s.pk, a); s.ss += x * x; if (a > 1) s.ov++;
+    }
+    if (this.ch === 2 && all) { this.cur.cross += l * r; this.cur.paired++; }
+    if (++this.cur.n === FL) { emit(this.cur); this.start(); }
+  }
+}
+
+class Win {
+  constructor(sr, maxSec) { this.sr = sr; this.cap = Math.ceil(maxSec * sr / FL) + 1; this.ring = new Array(this.cap); this.set(0.3); }
+  set(sec) { this.n = Math.min(Math.max(Math.round(sec * this.sr / FL), 1), this.cap); this.reset(); }
+  reset() { this.head = 0; this.filled = 0; }
+  eff() { return this.n * FL / this.sr; }
+  push(f) { this.ring[this.head] = f; this.head = (this.head + 1) % this.cap; if (this.filled < this.n) this.filled++; }
+  tot() { // direct summation, no running subtraction (D-012)
+    const t = { ss: [0, 0], cnt: [0, 0], cross: 0, paired: 0 };
+    for (let k = 0; k < this.filled; k++) {
+      const f = this.ring[(this.head - 1 - k + this.cap) % this.cap];
+      for (let c = 0; c < 2; c++) { t.ss[c] += f.c[c].ss; t.cnt[c] += f.n - f.c[c].nf; }
+      t.cross += f.cross; t.paired += f.paired;
+    }
+    return t;
+  }
+}
+function readRms(w, ch) {
+  const t = w.tot(), r = { valid: false, dbfs: [-Infinity, -Infinity], ms: [0, 0], sec: w.eff(), full: w.filled === w.n };
+  for (let c = 0; c < ch; c++) { if (t.cnt[c] < .5) continue; r.valid = true; r.ms[c] = Math.max(0, t.ss[c] / t.cnt[c]); r.dbfs[c] = pdb(r.ms[c]); }
+  return r;
+}
+function readCorr(w, ch) {
+  const r = { st: 'noData', r: 0, fold: 0, side: 0 };
+  if (ch < 2) { r.st = 'mono'; return r; }
+  const t = w.tot(); if (t.paired < .5) return r;
+  const pl = Math.max(0, t.ss[0] / Math.max(1, t.cnt[0])), pr = Math.max(0, t.ss[1] / Math.max(1, t.cnt[1])), cr = t.cross / t.paired;
+  const fl = 10 ** (FLOOR_DB / 10), lq = pl < fl, rq = pr < fl;
+  if (lq && rq) { r.st = 'silent'; return r; }
+  const mid = Math.max(0, .25 * (pl + pr + 2 * cr)), side = Math.max(0, .25 * (pl + pr - 2 * cr));
+  r.fold = pdb(mid / (.5 * (pl + pr))); r.side = mid + side > 0 ? side / (mid + side) : 0;
+  if (lq || rq) { r.st = 'oneSilent'; return r; }
+  r.r = Math.min(1, Math.max(-1, cr / Math.sqrt(pl * pr))); r.st = 'valid'; return r;
+}
+class Peak {
+  constructor(sr) { this.sr = sr; this.resetAll(); }
+  resetAll() { this.c = [0, 1].map(() => ({ disp: -Infinity, max: 0, ov: 0, nf: 0 })); }
+  resetHold() { for (const c of this.c) { c.max = 0; c.ov = 0; c.nf = 0; } }
+  push(f) {
+    const rel = REL * f.n / this.sr;
+    for (let i = 0; i < f.ch; i++) {
+      const m = this.c[i], fp = db(f32(f.c[i].pk));
+      m.disp = Math.max(fp, Number.isFinite(m.disp) ? m.disp - rel : m.disp); if (m.disp < -120) m.disp = -Infinity;
+      m.max = Math.max(m.max, f32(f.c[i].pk)); m.ov += f.c[i].ov; m.nf += f.c[i].nf;
+    }
+  }
+}
+class WaveRing {
+  constructor() { this.cols = new Array(COLS).fill(null); this.fpc = 1; this.clear(); }
+  configure(span, sr) { const tot = span * sr / FL; this.fpc = Math.max(1, Math.ceil(tot / COLS)); this.active = Math.min(COLS, Math.max(1, Math.round(tot / this.fpc))); this.span = this.fpc * FL * this.active / sr; this.clear(); }
+  clear() { this.cols.fill(null); this.head = 0; this.inCol = 0; this.pend = null; this.exp = -1; }
+  push(f) {
+    const gap = this.exp >= 0 && f.index !== this.exp; this.exp = f.index + 1;
+    const p = this.pend || (this.pend = { mn: [0, 0], mx: [0, 0], has: [false, false], over: [false, false], gap: false });
+    for (let c = 0; c < f.ch; c++) {
+      const s = f.c[c]; if (s.nf >= f.n) continue;
+      if (!p.has[c]) { p.mn[c] = s.mn; p.mx[c] = s.mx; p.has[c] = true; } else { p.mn[c] = Math.min(p.mn[c], s.mn); p.mx[c] = Math.max(p.mx[c], s.mx); }
+      p.over[c] = p.over[c] || s.ov > 0;
+    }
+    p.gap = p.gap || gap;
+    if (++this.inCol === this.fpc) { this.cols[this.head] = p; this.head = (this.head + 1) % COLS; this.pend = null; this.inCol = 0; }
+  }
+  latest() { const out = []; for (let i = 0; i < this.active; i++) out.push(this.cols[(this.head - this.active + i + COLS * 2) % COLS]); return out; }
+}
+
+// ---------------- Signals ----------------
+let seed = 1;
+const rnd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 * 2 - 1; };
+const freqFromSlider = v => Math.round(20 * Math.pow(1000, v));
+function makeSignal(sr, o) {
+  const n = Math.round(sr * 10), L = new Float64Array(n), R = new Float64Array(n);
+  seed = 12345;
+  const noise = pink => { const a = new Float64Array(n); let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < n; i++) { const w = rnd(); if (!pink) { a[i] = w; continue; } b0 = .99765 * b0 + w * .099046; b1 = .963 * b1 + w * .2965164; b2 = .57 * b2 + w * 1.0526913; a[i] = b0 + b1 + b2 + w * .1848; } return a; };
+  const f = freqFromSlider(o.freq);
+  const k = Math.max(1, Math.round(f * 10)) / 10; // integer number of periods in the 10 s loop
+  let src = null, src2 = null;
+  if (o.type === 'sine') { src = new Float64Array(n); src2 = new Float64Array(n); for (let i = 0; i < n; i++) { const ph = 2 * Math.PI * k * i / sr; src[i] = Math.sin(ph); src2[i] = Math.cos(ph); } }
+  else if (o.type === 'white' || o.type === 'pink') { src = noise(o.type === 'pink'); src2 = noise(o.type === 'pink'); }
+  else if (o.type === 'demo') {
+    src = new Float64Array(n); src2 = new Float64Array(n); const h = noise(false);
+    for (let i = 0; i < n; i++) { const t = i / sr, bass = .35 * Math.sin(2 * Math.PI * 55 * t), tone = .3 * Math.exp(-3 * (t % .5)) * Math.sin(2 * Math.PI * 220 * t), burst = (t % 1) < .12 ? h[i] * .32 : h[i] * .024;
+      src[i] = bass + tone + burst; src2[i] = -.6 * bass + tone + burst * .7; }
+  }
+  if (src) {
+    if (o.type === 'demo') { L.set(src); R.set(src2); }
+    else {
+      const ind = o.type === 'sine' ? noise(false) : src2;
+      for (let i = 0; i < n; i++) {
+        const x = src[i]; L[i] = x;
+        switch (o.st) {
+          case 'same': R[i] = x; break; case 'inv': R[i] = -x; break;
+          case 'quad': R[i] = o.type === 'sine' ? src2[i] : x; break; case 'left': R[i] = 0; break;
+          case 'indep': R[i] = ind[i] * (o.type === 'sine' ? .707 : 1); break;
+          case 'part': R[i] = o.r * x + Math.sqrt(Math.max(0, 1 - o.r * o.r)) * ind[i] * (o.type === 'sine' ? .707 * 1.732 : 1); break;
+        }
+      }
+    }
+    let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+    const g = pk > 0 ? 10 ** (o.lvl / 20) / pk : 0; for (let i = 0; i < n; i++) { L[i] *= g; R[i] *= g; }
+  }
+  if (o.over) L[Math.floor(n / 2)] = 10 ** (.5 / 20);
+  return { L: Float32Array.from(L), R: Float32Array.from(R), ch: 2, sr, label: 'SYNTHETIC TEST SIGNAL' };
+}
+
+// ---------------- Lab state ----------------
+const $ = id => document.getElementById(id);
+const S = { sig: null, ctx: null, node: null, t0: 0, playing: false, pos: 0, frozen: false, gaps: 0 };
+let tap, win, peak, ring, snap = null;
+function setupMeters(sr, ch) {
+  tap = new Tap(ch); win = new Win(sr, 3); win.set(+$('rmsWin').value); peak = new Peak(sr); ring = new WaveRing(); ring.configure(+$('hist').value, sr); S.pos = 0; S.gaps = 0;
+}
+function feed(count) { // process `count` samples from the current stream position (looping)
+  const { L, R, ch } = S.sig, n = L.length;
+  for (let k = 0; k < count; k++) { const i = (S.pos + k) % n; tap.push(L[i], ch === 2 ? R[i] : 0, f => { win.push(f); peak.push(f); if (!S.frozen) ring.push(f); }); }
+  S.pos = (S.pos + count) % n; S.abs = (S.abs || 0) + count;
+}
+function gen() { const sr = S.ctx ? S.ctx.sampleRate : 48000; return makeSignal(sr, { type: $('gType').value, st: $('gSt').value, lvl: +$('gLvl').value, freq: +$('gFreq').value, r: +$('gR').value, over: $('gOver').checked }); }
+function useSignal(sig) {
+  S.sig = sig; setupMeters(sig.sr, sig.ch);
+  const b = $('srcBadge'); b.textContent = sig.label; b.classList.toggle('file', !sig.synthetic);
+  if (S.playing) startPlayback(); else { feed(Math.min(sig.L.length, Math.round(sig.sr * 4))); }
+  draw();
+}
+
+// ---------------- Audio playback (listening only; meters read the buffer) ----------------
+function ensureCtx() {
+  if (S.ctx) return true;
+  try { S.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { $('stR').textContent = 'Audio playback is unavailable here; meters still work on the loaded signal.'; return false; }
+  const c = S.ctx; S.split = c.createChannelSplitter(2); S.merge = c.createChannelMerger(2); S.out = c.createGain(); S.out.gain.value = +$('vol').value;
+  S.g = { ll: c.createGain(), rr: c.createGain(), lr: c.createGain(), rl: c.createGain() };
+  S.split.connect(S.g.ll, 0); S.split.connect(S.g.lr, 0); S.split.connect(S.g.rl, 1); S.split.connect(S.g.rr, 1);
+  S.g.ll.connect(S.merge, 0, 0); S.g.rl.connect(S.merge, 0, 0); S.g.rr.connect(S.merge, 0, 1); S.g.lr.connect(S.merge, 0, 1);
+  S.merge.connect(S.out); S.out.connect(c.destination); setListen(); return true;
+}
+function setListen() {
+  if (!S.ctx) return; const m = $('listen').value, g = S.g;
+  const set = (a, b, c2, d) => { g.ll.gain.value = a; g.rr.gain.value = b; g.lr.gain.value = c2; g.rl.gain.value = d; };
+  if (m === 'st') set(1, 1, 0, 0); else if (m === 'mono') set(.5, .5, .5, .5); else set(.5, -.5, .5, -.5); // side: (L-R)/2 to both ears
+}
+function toBuffer(sig) {
+  const b = S.ctx.createBuffer(sig.ch, sig.L.length, sig.sr); b.copyToChannel(sig.L, 0); if (sig.ch === 2) b.copyToChannel(sig.R, 1);
+  return b;
+}
+function startPlayback() {
+  if (!ensureCtx()) return;
+  if (S.sig.synthetic && S.sig.sr !== S.ctx.sampleRate) S.sig = Object.assign(gen(), { synthetic: true });
+  stopPlayback(true);
+  S.node = S.ctx.createBufferSource(); S.node.buffer = toBuffer(S.sig); S.node.loop = true;
+  if (S.sig.ch === 1) S.node.connect(S.g.ll), S.node.connect(S.g.rr); else S.node.connect(S.split);
+  setupMeters(S.sig.sr, S.sig.ch); S.abs = 0;
+  S.ctx.resume(); S.t0 = S.ctx.currentTime; S.node.start(); S.playing = true; $('play').textContent = 'Stop';
+}
+function stopPlayback(keep) { if (S.node) { try { S.node.stop(); } catch (e) {} S.node.disconnect(); S.node = null; } if (!keep) { S.playing = false; $('play').textContent = 'Play'; } }
+
+function tick() {
+  if (S.playing && S.ctx) {
+    const target = Math.floor((S.ctx.currentTime - S.t0) * S.sig.sr), behind = target - S.abs;
+    const maxCatch = S.sig.sr * 2; // like the plugin's queue: too far behind -> drop and report a gap
+    if (behind > maxCatch) { const skip = behind - maxCatch; S.gaps += Math.floor(skip / FL); S.pos = (S.pos + skip) % S.sig.L.length; S.abs += skip; tap.next += Math.floor(skip / FL); }
+    if (behind > 0) feed(Math.min(behind, maxCatch));
+  }
+  draw(); requestAnimationFrame(tick);
+}
+
+// ---------------- Drawing ----------------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { grid: css('--grid'), grid2: css('--grid2'), teal: css('--teal'), tealD: css('--tealD'), amber: css('--amber'), red: css('--red'), bg: css('--bg'), ink: css('--ink'), faint: css('--faint') };
+function fit(cv) { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1, w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return { g, W: r.width, H: r.height }; }
+const fmt = (x, d = 1) => !Number.isFinite(x) ? (x < 0 ? '−∞' : '+∞') : (x < 0 && Math.abs(x).toFixed(d) != 0 ? '−' : (x > 0 && x.toFixed(d) != 0 ? '+' : '')) + Math.abs(x).toFixed(d);
+
+function drawWave() {
+  const { g, W, H } = fit($('wave')); g.clearRect(0, 0, W, H);
+  const ch = S.sig.ch, lanes = ch, lh = H / lanes, cols = ring.latest(), n = cols.length, px = Math.max(1, Math.floor(W - 22));
+  let anyOver = false, anyGap = false, any = false;
+  for (let lane = 0; lane < lanes; lane++) {
+    const y0 = lh * lane + 6, h = lh - 12, mid = y0 + h / 2, half = h / 2;
+    g.fillStyle = C.grid; for (const v of [-.5, .5]) g.fillRect(22, Math.round(mid - v * half), px, 1);
+    g.fillStyle = C.grid2; g.fillRect(22, Math.round(mid), px, 1);
+    g.fillStyle = C.faint; g.font = '600 12px Inter,sans-serif'; g.fillText(lanes === 1 ? 'M' : lane ? 'R' : 'L', 2, mid + 4);
+    for (let x = 0; x < px; x++) {
+      const a = Math.floor(x * n / px), b = Math.max(a + 1, Math.floor((x + 1) * n / px));
+      let lo = 0, hi = 0, have = false, over = false, gap = false;
+      for (let c = a; c < b && c < n; c++) { const col = cols[c]; if (!col || !col.has[lane]) continue; gap = gap || col.gap; over = over || col.over[lane];
+        if (!have) { lo = col.mn[lane]; hi = col.mx[lane]; have = true; } else { lo = Math.min(lo, col.mn[lane]); hi = Math.max(hi, col.mx[lane]); } }
+      if (!have) continue; any = true; anyOver ||= over; anyGap ||= gap;
+      const ya = mid - Math.max(-1, Math.min(1, hi)) * half, yb = mid - Math.max(-1, Math.min(1, lo)) * half;
+      g.fillStyle = over ? C.red : C.teal; g.fillRect(22 + x, ya, 1, Math.max(1, yb - ya));
+      if (gap) { g.fillStyle = C.amber; g.fillRect(22 + x, y0 + h - 3, 1, 3); }
+    }
+  }
+  if (!any) { g.fillStyle = C.faint; g.font = '14px Inter,sans-serif'; g.textAlign = 'center'; g.fillText('No audio analysed yet. Press Play.', W / 2, H / 2); g.textAlign = 'start'; }
+  const flags = [S.frozen && 'FROZEN', anyOver && 'OVER 0 dBFS IN VIEW', anyGap && 'ANALYSIS GAP MARKED'].filter(Boolean);
+  $('wFlags').textContent = flags.join(' · '); $('wFlags').classList.toggle('red', anyOver); $('span').textContent = ring.span.toFixed(1) + ' s';
+}
+
+function drawLevels(rms) {
+  const { g, W, H } = fit($('lvl')); g.clearRect(0, 0, W, H);
+  const top = 6, bot = H - 18, y = d => bot - (Math.min(6, Math.max(-60, d)) + 60) / 66 * (bot - top), ch = S.sig.ch, sx = 34, cw = (W - sx) / ch;
+  g.font = '11px "JetBrains Mono",monospace'; g.textAlign = 'right';
+  for (const d of [6, 0, -6, -12, -18, -24, -36, -48, -60]) { g.fillStyle = d === 0 ? C.grid2 : C.grid; g.fillRect(sx, Math.round(y(d)), W - sx, 1); g.fillStyle = d === -18 ? C.ink : C.faint; g.fillText(fmt(d, 0), sx - 6, y(d) + 4); }
+  g.textAlign = 'center';
+  for (let c = 0; c < ch; c++) {
+    const x = sx + cw * c + cw * .22, w = cw * .56, p = peak.c[c];
+    g.fillStyle = C.bg; g.fillRect(x, top, w, bot - top);
+    if (Number.isFinite(p.disp)) { const t = y(p.disp), z = y(0); g.fillStyle = C.tealD; g.fillRect(x, Math.max(t, z), w, bot - Math.max(t, z)); if (t < z) { g.fillStyle = C.red; g.fillRect(x, t, w, z - t); } }
+    if (rms.valid && Number.isFinite(rms.dbfs[c])) { g.fillStyle = C.ink; g.fillRect(x - 3, y(rms.dbfs[c]) - 1, w + 6, 2); }
+    if (p.max > 0) { g.fillStyle = p.ov ? C.red : C.amber; g.fillRect(x, y(db(p.max)) - 1, w, 1.5); }
+    g.fillStyle = C.faint; g.font = '600 12px Inter,sans-serif'; g.fillText(ch === 1 ? 'M' : c ? 'R' : 'L', x + w / 2, H - 3);
+  }
+  g.textAlign = 'start';
+  const rows = [];
+  for (let c = 0; c < ch; c++) { const p = peak.c[c], nm = ch === 1 ? 'M' : c ? 'R' : 'L';
+    rows.push(['PEAK ' + nm, fmt(p.disp)], ['MAX ' + nm, fmt(db(p.max)), p.ov ? 'red' : ''], ['RMS ' + nm, rms.valid ? fmt(rms.dbfs[c]) : '--'], ['OVERS ' + nm, p.ov ? p.ov + ' OVER' : '0', p.ov ? 'red' : '']); }
+  const order = ch === 2 ? [0, 4, 1, 5, 2, 6, 3, 7] : [0, 1, 2, 3];
+  $('ro').innerHTML = order.map(i => `<div class="ro"><span>${rows[i][0]}</span><b style="color:${rows[i][2] ? 'var(--red)' : 'var(--ink)'}">${rows[i][1]}</b></div>`).join('');
+}
+
+function drawCorr(cr, rms) {
+  const nd = $('needle'), v = $('cval'), note = $('cnote');
+  $('cwin').textContent = 'Broadband, ' + Math.round(rms.sec * 1000) + ' ms window' + (rms.full ? '' : ' (filling)');
+  const foldOk = cr.st === 'valid' || cr.st === 'oneSilent';
+  $('fold').textContent = foldOk ? fmt(cr.fold, 2) + ' dB' : '--'; $('side').textContent = foldOk ? (cr.side * 100).toFixed(1) + ' %' : '--';
+  note.className = 'note'; v.style.color = 'var(--dim)';
+  if (cr.st === 'valid') {
+    nd.style.display = ''; nd.style.left = ((cr.r + 1) / 2 * 100) + '%'; const risk = cr.r < 0; nd.classList.toggle('risk', risk);
+    v.textContent = fmt(cr.r, 2); v.style.color = risk ? 'var(--amber)' : 'var(--ink)';
+    note.textContent = risk ? 'Negative correlation: risk, not proof of a defect. Audition in mono.' : ''; if (risk) note.className = 'note risk';
+  } else {
+    nd.style.display = 'none';
+    v.textContent = { silent: 'Undefined', oneSilent: 'Undefined', mono: 'Mono source', noData: 'No data' }[cr.st];
+    note.textContent = { silent: 'Silence (below −90 dBFS).', oneSilent: 'One channel is silent.', mono: 'Correlation needs two channels.', noData: '' }[cr.st];
+  }
+}
+
+function drawScope() {
+  const { g, W, H } = fit($('vs'));
+  g.fillStyle = 'rgba(15,17,20,0.22)'; g.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, k = Math.min(W, H) * .45;
+  g.strokeStyle = C.grid; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, cy - k); g.lineTo(cx, cy + k); g.moveTo(cx - k, cy); g.lineTo(cx + k, cy); g.stroke();
+  if (!S.sig || S.sig.ch < 2) return;
+  const { L, R } = S.sig, n = L.length, N = Math.min(1600, Math.round(S.sig.sr / 30));
+  g.fillStyle = C.teal; g.globalAlpha = .55;
+  for (let j = 0; j < N; j++) { const i = (S.pos - N + j + n) % n, l = L[i], r = R[i]; if (!Number.isFinite(l) || !Number.isFinite(r)) continue;
+    g.fillRect(cx + Math.max(-1, Math.min(1, (r - l) / 2)) * k, cy - Math.max(-1, Math.min(1, (l + r) / 2)) * k, 1.4, 1.4); }
+  g.globalAlpha = 1;
+}
+
+function draw() {
+  if (!S.sig) return;
+  const rms = readRms(win, S.sig.ch), cr = readCorr(win, S.sig.ch);
+  drawWave(); drawLevels(rms); drawCorr(cr, rms); drawScope();
+  const nf = peak.c[0].nf + peak.c[1].nf;
+  $('stL').textContent = `${(S.sig.sr / 1000).toFixed(1)} kHz · ${S.sig.ch} ch · ${S.playing ? 'playing' : 'stopped (first 4 s analysed)'} · listen: ${$('listen').selectedOptions[0].text}`;
+  const w = []; if (S.gaps) w.push('ANALYSIS GAPS: ' + S.gaps + ' frames'); if (nf) w.push('NON-FINITE INPUT: ' + nf + ' smp');
+  $('stR').textContent = w.length ? w.join(' · ') : 'All traces measured from the signal shown in the badge'; $('stR').className = w.length ? 'warn' : '';
+}
+
+// ---------------- Whole-file report ----------------
+function report(sig, name) {
+  const { L, R, ch, sr } = sig, n = L.length; let pk = [0, 0], ov = [0, 0], ss = [0, 0], cross = 0;
+  for (let i = 0; i < n; i++) { for (let c = 0; c < ch; c++) { const x = c ? R[i] : L[i]; const a = Math.abs(x); pk[c] = Math.max(pk[c], a); if (a > 1) ov[c]++; ss[c] += x * x; } if (ch === 2) cross += L[i] * R[i]; }
+  const w = { filled: 1, n: 1, eff: () => n / sr, tot: () => ({ ss, cnt: [n, n], cross, paired: n }) };
+  const cr = readCorr(w, ch);
+  const rows = [['File', name], ['Duration', (n / sr).toFixed(2) + ' s at ' + (sr / 1000).toFixed(1) + ' kHz (decoded)'], ['Channels', ch]];
+  for (let c = 0; c < ch; c++) { const nm = ch === 1 ? 'M' : c ? 'R' : 'L'; rows.push([`Sample peak ${nm}`, fmt(db(pk[c]), 2) + ' dBFS'], [`RMS ${nm} (whole file)`, fmt(pdb(ss[c] / n), 2) + ' dBFS'], [`Overs ${nm}`, ov[c]]); }
+  rows.push(['Correlation (whole file)', cr.st === 'valid' ? fmt(cr.r, 3) : 'Undefined (' + cr.st + ')'], ['Mono fold-down (L+R)/2', cr.st === 'valid' || cr.st === 'oneSilent' ? fmt(cr.fold, 2) + ' dB' : '--']);
+  const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  $('report').innerHTML = `<div class="scroll"><table><tbody>${rows.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td></tr>`).join('')}</tbody></table></div><p class="small">Sample peak, not true peak. RMS uses the peak-normalized convention (full-scale sine = −3.01 dBFS).</p>`;
+}
+async function loadFile(file) {
+  if (!file) return;
+  ensureCtx(); const ctx = S.ctx || new OfflineAudioContext(2, 1, 48000);
+  try {
+    const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+    const ch = Math.min(2, buf.numberOfChannels), sig = { L: buf.getChannelData(0).slice(), R: ch === 2 ? buf.getChannelData(1).slice() : new Float32Array(buf.length), ch, sr: buf.sampleRate, label: 'YOUR FILE: ' + file.name.slice(0, 40), synthetic: false };
+    report(sig, file.name); useSignal(sig);
+  } catch (e) { $('report').innerHTML = '<p class="small" style="color:var(--amber)">This browser could not decode that file. Try a WAV.</p>'; }
+}
+
+// ---------------- Self-test (same vectors as tests/core/test_meters.cpp) ----------------
+function runTests() {
+  const out = [], add = (name, m, e, tol, ok) => out.push({ name, m, e, tol, ok: ok ?? (Math.abs(m - e) <= tol || m === e) });
+  const bench = (sr, wsec, L, R, ch = 2) => { const t = new Tap(ch), w = new Win(sr, 3), p = new Peak(sr); w.set(wsec);
+    for (let i = 0; i < L.length; i++) t.push(L[i], R ? R[i] : 0, f => { w.push(f); p.push(f); }); return { w, p }; };
+  const sine = (f, a, sr, n, ph = 0) => { const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = a * Math.sin(2 * Math.PI * f * i / sr + ph); return x; };
+  for (const sr of [44100, 48000, 96000, 192000]) {
+    const t = Math.round(sr / FL) * FL / sr, f = Math.round(1000 * t) / t, s = sine(f, .1, sr, sr * 2), b = bench(sr, 1, s, s);
+    add(`RMS of −20 dBFS-peak sine @ ${sr / 1000} kHz (dBFS)`, readRms(b.w, 2).dbfs[0], -23.0103, .0005);
+  }
+  const sr = 48000, s = sine(1000, .5, sr, sr), neg = s.map(x => -x), q = sine(1000, .5, sr, sr, Math.PI / 2), z = new Float32Array(sr);
+  let b = bench(sr, .3, s, s), c = readCorr(b.w, 2); add('Identical L/R: correlation', c.r, 1, 1e-9); add('Identical: mono fold-down (dB)', c.fold, 0, 1e-9);
+  b = bench(sr, .3, s, neg); c = readCorr(b.w, 2); add('Inverted: correlation', c.r, -1, 1e-9); add('Inverted: mono fold-down (dB)', c.fold, -Infinity, 0);
+  b = bench(sr, .3, s, q); add('Quadrature: correlation', readCorr(b.w, 2).r, 0, 1e-6);
+  b = bench(sr, .3, z, z); add('Silence: correlation is undefined', readCorr(b.w, 2).st === 'silent' ? 1 : 0, 1, 0);
+  b = bench(sr, .3, s, z); c = readCorr(b.w, 2); add('One side silent: undefined', c.st === 'oneSilent' ? 1 : 0, 1, 0); add('One side silent: mono fold-down (dB)', c.fold, -3.0103, .001);
+  const l = new Float32Array(sr), r = new Float32Array(sr); l[1000] = 1; l[2000] = -1.25; r[3000] = .5; b = bench(sr, .3, l, r);
+  add('Max hold L (linear)', b.p.c[0].max, 1.25, 0); add('Overs: 1.0 is not an over, −1.25 is', b.p.c[0].ov, 1, 0);
+  const imp = new Float32Array(sr + 64); imp[63] = 1; b = bench(sr, .3, imp, imp); add('Peak display after 1.000 s release (dB)', b.p.c[0].disp, -20 / 1.7, 1e-9);
+  const sp = new Float32Array(64); sp[10] = 1e26; const tt = Math.round(.3 * sr / FL) * FL / sr, ff = Math.round(1000 * tt) / tt, s2 = sine(ff, .1, sr, sr);
+  const L2 = new Float32Array(64 + sr); L2.set(sp); L2.set(s2, 64); b = bench(sr, .3, L2, L2); add('1e26 transient leaves no residue: RMS (dBFS)', readRms(b.w, 2).dbfs[0], -23.0103, .0005);
+  const tb = $('tests').tBodies[0];
+  tb.innerHTML = out.map(o => `<tr><td>${o.name}</td><td class="n">${Number.isFinite(o.m) ? +o.m.toPrecision(9) : fmt(o.m)}</td><td class="n">${Number.isFinite(o.e) ? +o.e.toPrecision(9) : fmt(o.e)}</td><td class="n">${o.tol}</td><td class="${o.ok ? 'pass' : 'fail'}">${o.ok ? 'PASS' : 'FAIL'}</td></tr>`).join('');
+  return out;
+}
+
+// ---------------- Wiring ----------------
+const wv = []; for (let i = 0; i <= 48; i++) { const t = i / 48; wv.push(`${i ? 'L' : 'M'}${(t * 112).toFixed(1)} ${(5 + Math.sin(t * Math.PI * 4) * 2.2 * (1 - t * .6)).toFixed(2)}`); }
+$('wordwave').setAttribute('d', wv.join(' '));
+const regen = () => { $('oLvl').textContent = fmt(+$('gLvl').value) + ' dBFS'; $('oFreq').textContent = freqFromSlider(+$('gFreq').value) + ' Hz'; $('oR').textContent = fmt(+$('gR').value, 2); useSignal(Object.assign(gen(), { synthetic: true })); $('report').innerHTML = ''; };
+['gType', 'gSt', 'gLvl', 'gFreq', 'gR', 'gOver'].forEach(id => $(id).addEventListener(id === 'gType' || id === 'gSt' || id === 'gOver' ? 'change' : 'input', regen));
+$('play').addEventListener('click', () => { if (S.playing) stopPlayback(); else startPlayback(); });
+$('rmsWin').addEventListener('change', () => win.set(+$('rmsWin').value));
+$('hist').addEventListener('change', () => ring.configure(+$('hist').value, S.sig.sr));
+$('freeze').addEventListener('click', () => { S.frozen = !S.frozen; $('freeze').classList.toggle('on', S.frozen); $('freeze').setAttribute('aria-pressed', S.frozen); });
+$('reset').addEventListener('click', () => peak.resetHold());
+$('listen').addEventListener('change', setListen);
+$('vol').addEventListener('input', () => { if (S.out) S.out.gain.value = +$('vol').value; });
+$('file').addEventListener('change', e => loadFile(e.target.files[0]));
+const dz = $('drop');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); loadFile(e.dataTransfer.files[0]); });
+let testOut = [];
+$('copyTests').addEventListener('click', async () => {
+  const txt = testOut.map(o => `${o.ok ? 'PASS' : 'FAIL'}\t${o.name}\tmeasured=${o.m}\texpected=${o.e}\ttol=${o.tol}`).join('\n');
+  try { await navigator.clipboard.writeText('Epsilon Cohesion web lab self-test\n' + txt); $('copyTests').textContent = 'Copied'; } catch (e) { $('copyTests').textContent = 'Copy blocked'; }
+  setTimeout(() => $('copyTests').textContent = 'Copy results', 1500);
+});
+testOut = runTests();
+regen();
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

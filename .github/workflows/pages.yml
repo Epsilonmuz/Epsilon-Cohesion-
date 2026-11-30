@@ -1,0 +1,35 @@
+# Publishes docs/index.html (product page, site root) and web-lab/ (at /lab/)
+# to GitHub Pages. One-time owner step:
+# Settings > Pages > Build and deployment > Source: "GitHub Actions".
+name: Web lab (GitHub Pages)
+on:
+  push:
+    branches: [main]
+    paths: [web-lab/**, docs/index.html, .github/workflows/pages.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Assemble site
+        run: |
+          mkdir -p site/lab
+          cp docs/index.html site/index.html
+          cp web-lab/index.html site/lab/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

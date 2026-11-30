@@ -34,3 +34,56 @@ Browser demo source committed; native implementation, hardware fidelity, LUFS co
 ## Collaboration
 
 Keep native DSP changes independently reviewable. Record commit SHA, test conditions and measured results before claiming completion. Do not overwrite another agent's work.
+
+---
+
+## Implementation status: M1a (PR #2, branch `claude/m1-transparent-monitor`)
+
+*Added by Claude (implementation). Everything above this line is kept as written on `main`.*
+
+![Epsilon Cohesion M1 editor, rendered from measured test-signal audio](docs/images/editor_m1.png)
+<sub>The real editor, rendered by the headless test suite from a deterministic test signal (described in [TEST_MATRIX](docs/TEST_MATRIX.md#test-signals-used-for-screenshots)). Every trace and number is measured by the plugin.</sub>
+
+Native **Monitor** mode is implemented and verified in CI on Linux, macOS Intel and ARM, and Windows (pluginval, auval). Audio is bit-identical with zero latency; sample peak, RMS, correlation, mono fold-down and the waveform are all measured. LUFS/true peak, circuit models, summing, glue and masking are **not** implemented yet. Evidence: [docs/TEST_MATRIX.md](docs/TEST_MATRIX.md).
+
+### Two browser pages
+
+| Page | What it is |
+|---|---|
+| [`docs/index.html`](docs/index.html) | Product presentation + live analyser (on `main`). |
+| [`web-lab/index.html`](web-lab/index.html) | JS port of the M1 meter math with labelled synthetic signals, file analysis and a self-test of the acceptance vectors. |
+
+`.github/workflows/pages.yml` publishes both: `docs/index.html` at the site root and the web lab at `/lab/`. One-time setting: **Settings → Pages → Source: GitHub Actions**.
+
+## Install (no build)
+
+Download the latest CI artifacts from the **Actions** tab:
+- **macOS:** `Epsilon-Cohesion-macOS-universal` → run the `.pkg` (installs the VST3, AU and Standalone).
+- **Windows:** `Epsilon-Cohesion-Windows-x64` → run `install-windows.ps1`.
+- **Projucer:** `Epsilon-Cohesion-Projucer` → unzip and double-click `EpsilonCohesion.jucer` (JUCE 9.0.6 and pre-generated `Builds/` included).
+
+Builds are unsigned until M6; see `INSTALL.txt` in each artifact.
+
+## Build from source
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release        # fetches JUCE 9.0.6, or -DJUCE_DIR=/path/to/JUCE
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure -V
+```
+
+## Manual and web lab
+
+- **Manual:** illustrated user manual (every control and readout, workflows, creator tips) — images and callout key in [`docs/manual/`](docs/manual/).
+- **Web lab:** [`web-lab/index.html`](web-lab/index.html) runs the M1 meter math in a browser on labelled synthetic signals or your own audio file, with a built-in self-test of the acceptance vectors. It is published to GitHub Pages by `.github/workflows/pages.yml` once Pages is set to *GitHub Actions* in the repository settings.
+
+## Engineering docs
+
+| Doc | Purpose |
+|---|---|
+| [HANDOFF](docs/HANDOFF.md) | task board, ownership (Claude: implementation · ChatGPT: research/review · Edison: decisions) |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | layers, threading contract, directory tree |
+| [DECISIONS](docs/DECISIONS.md) | conventions and choices awaiting review |
+| [TEST_MATRIX](docs/TEST_MATRIX.md) | every claim with its measured evidence |
+| [RESEARCH](docs/RESEARCH.md) | open questions for ChatGPT |
+| [AUDIT](docs/AUDIT.md) · [LICENSES](docs/LICENSES.md) | M0 audit, dependency review |
