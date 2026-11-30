@@ -25,7 +25,8 @@ Shared protocol (handoff §07): each task records owner, branch, acceptance crit
   - [x] Sample peak exact max hold; overs counted only above 0 dBFS
   - [x] Waveform ring: exact min/max per column, ordered wrap, dropped frames flagged as gaps
   - [x] Ideal inverting summer reference (Issue #1): gain, superposition, cancellation, permutation invariance, calibration
-  - [ ] CI green on macOS Intel, macOS ARM, Windows, Linux ASan/UBSan, Linux TSan; pluginval (Linux s8, macOS s5 + auval, Windows s5)
+  - [x] CI green on macOS Intel, macOS ARM, Windows, Linux ASan/UBSan, Linux TSan; pluginval (Linux s8, macOS s5 + auval, Windows s5): runs 46478483800, 46481412556
+  - [ ] Projucer `.jucer` → Xcode Debug build green in CI (header-path fix pushed)
   - [ ] Owner opens the build in FL Studio (local validation is still required, handoff §06)
 - Dependencies: none
 - Evidence: `docs/TEST_MATRIX.md` and CI artifacts `evidence-*`
@@ -44,4 +45,5 @@ Shared protocol (handoff §07): each task records owner, branch, acceptance crit
 ### T-004 … M3–M6: see handoff §07. Created when T-002/T-003 land.
 
 ## Log
+- 2026-11-30 · Claude · CI green on all platforms; Projucer header paths were per-exporter, now per-configuration (found by the Xcode CI job).
 - 2026-11-30 · Claude · M0 audit + M1a implementation on `claude/m1-transparent-monitor`. Local Linux evidence recorded in TEST_MATRIX.md. pluginval was not run locally (tool policy in Claude's workspace blocked executing the downloaded binary); it runs in CI.

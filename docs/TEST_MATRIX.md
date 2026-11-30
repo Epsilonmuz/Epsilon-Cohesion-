@@ -65,11 +65,21 @@ Rule (handoff §07): no claim without logs. Every row names the test, what it pr
 
 `docs/images/editor_m1.png` is a render of the real editor fed by a **deterministic test signal**, not music: 55 Hz bass (R = −0.6·L, deliberately anti-correlated), a decaying 220 Hz tone, white-noise bursts once per second, and one +0.5 dBFS sample on L. Every value in the image is measured by the plugin from that signal.
 
+## CI evidence
+
+| Run | Commit | Linux Release + pluginval s8 | Linux ASan+UBSan | Linux TSan | macOS Intel (i7-8700B) | macOS ARM | Windows | Projucer → Xcode |
+|---|---|---|---|---|---|---|---|---|
+| 46481412556 | `33c6f41` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ header paths (fixed next commit) |
+| 46478483800 | `09e8467` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | not run (no hosted runner) |
+| 46477298997 | `8d16e6c` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ i386 architecture (fixed `09e8467`) |
+| 46473723254 | `595d692` | ✅ | ✅ | ✅ | ✅ | cancelled (queue) | ❌ setvbuf fast-fail (fixed `8d16e6c`) | cancelled |
+
+macOS Intel (`macos-15-intel`, i7-8700B, Apple clang 17, Xcode 16.4): universal x86_64 + arm64 binary; pluginval s5 SUCCESS; `auval` AU VALIDATION SUCCEEDED; audio thread 0.206 % of real time @48 kHz; full editor paint 3.9 ms @1×, 9.4 ms @2×. Measured values on macOS and Windows match Linux exactly.
+
+**Projucer header paths (found by CI).** The `.jucer` set `headerPath` on the exporter, but Projucer reads it per build configuration, so `cohesion/*.h` was not found. It is now on every configuration. Verified locally: Projucer 9.0.6 resave → generated Linux Makefile, Debug: `PluginProcessor.cpp`, `PluginEditor.cpp` and `Views.cpp` compile. The final link was not completed locally because the container lacks the ALSA dev package.
+
 ## Pending (needs CI run or owner)
 
-- [ ] macOS Intel / ARM build, tests, pluginval s5, auval
-- [ ] Windows build, tests, pluginval s5
-- [ ] Linux pluginval s8 (ASan+UBSan plugin suite and TSan core already pass locally; CI repeats them)
-- [ ] Projucer → Xcode Debug build in CI
-- [ ] FL Studio local validation (owner): insert on Master, confirm no level change (null test against a bypassed copy), meters move, no CPU spikes
+- [ ] Projucer → Xcode Debug build green in CI (fix pushed; the CI step now keeps the full xcodebuild log)
+- [ ] FL Studio local validation (owner): insert on Master, null test against an inverted copy, meters move, no CPU spikes
 - [ ] Eight-hour stress test (M3 gate, when processing exists)

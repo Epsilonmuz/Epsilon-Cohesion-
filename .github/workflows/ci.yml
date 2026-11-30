@@ -227,9 +227,13 @@ jobs:
           ! grep -q "GCC_OPTIMIZATION_LEVEL = 0" Builds/MacOSX/*.xcodeproj/project.pbxproj
       - name: Build generated Xcode project (Debug, like Xcode Run)
         run: |
+          set +e
           xcodebuild -project Builds/MacOSX/EpsilonCohesion.xcodeproj -target "EpsilonCohesion - VST3" -configuration Debug \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -20 | tee xcode-debug-build.txt
-          test ${PIPESTATUS[0]} -eq 0
+            CODE_SIGNING_ALLOWED=NO build > xcode-debug-build.txt 2>&1
+          status=$?
+          grep -E "error:|warning: .*(core|plugin)/" xcode-debug-build.txt | head -40 || true
+          tail -5 xcode-debug-build.txt
+          exit $status
       - name: Assemble bundle
         run: |
           rm -rf JUCE/.git JUCE/examples
