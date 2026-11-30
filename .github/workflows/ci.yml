@@ -61,7 +61,7 @@ jobs:
       - name: pluginval (VST3, strictness 8)
         if: matrix.pluginval
         run: |
-          curl --fail --location --retry 3 -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_Linux.zip"
+          curl --fail --location --retry 6 --retry-all-errors --retry-delay 10 -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_Linux.zip"
           unzip -q pv.zip -d pv
           xvfb-run -a ./pv/pluginval --strictness-level 8 --validate-in-process --output-dir pluginval-logs \
             --validate "build/plugin/EpsilonCohesion_artefacts/Release/VST3/Epsilon Cohesion.vst3" 2>&1 | tee pluginval-log.txt
@@ -114,7 +114,7 @@ jobs:
         run: lipo -info "build/plugin/EpsilonCohesion_artefacts/Release/VST3/Epsilon Cohesion.vst3/Contents/MacOS/Epsilon Cohesion" | tee -a env.txt
       - name: pluginval (VST3 + AU, strictness 5)
         run: |
-          curl --fail --location --retry 3 -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_macOS.zip"
+          curl --fail --location --retry 6 --retry-all-errors --retry-delay 10 -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_macOS.zip"
           ditto -x -k pv.zip pv
           PV="$(find pv -name pluginval.app -type d | head -1)/Contents/MacOS/pluginval"
           xattr -dr com.apple.quarantine pv || true
@@ -169,7 +169,7 @@ jobs:
       - name: pluginval (VST3, strictness 5)
         shell: bash
         run: |
-          curl --fail --location --retry 3 -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_Windows.zip"
+          curl --fail --location --retry 6 --retry-all-errors --retry-delay 10 -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_Windows.zip"
           7z x pv.zip -opv > /dev/null
           ./pv/pluginval.exe --strictness-level 5 --validate "build/plugin/EpsilonCohesion_artefacts/Release/VST3/Epsilon Cohesion.vst3" 2>&1 | tee pluginval-log.txt
           test ${PIPESTATUS[0]} -eq 0
@@ -254,3 +254,55 @@ jobs:
             jucer-optimisation.txt
             xcode-debug-build.txt
           if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # Release: every green push to main replaces the rolling "latest" pre-release
+  # with the no-build installers (same process as Epsilon Echo's Echo.ipa), so
+  # there is always one permanent download page that never expires.
+  # ---------------------------------------------------------------------------
+  release:
+    name: Publish installers (latest release)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [macos, windows, projucer-bundle]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          pattern: Epsilon-Cohesion-*
+      - name: Collect release files
+        run: |
+          set -e
+          mkdir -p rel
+          cp art/Epsilon-Cohesion-macOS-universal/*.pkg rel/
+          cp art/Epsilon-Cohesion-macOS-universal/*-macOS-plugins.zip rel/
+          cp art/Epsilon-Cohesion-macOS-universal/INSTALL.txt rel/INSTALL-macOS.txt
+          (cd art/Epsilon-Cohesion-Windows-x64 && zip -qr ../../rel/Epsilon-Cohesion-Windows-x64.zip .)
+          cp art/Epsilon-Cohesion-Projucer/Epsilon-Cohesion-Projucer.zip rel/
+          ls -la rel
+      - name: Publish rolling "latest" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Epsilon Cohesion — latest build
+          prerelease: true
+          make_latest: false
+          body: |
+            No-build installers for `${{ github.sha }}`, built and validated on GitHub's servers
+            (pluginval + auval on macOS, pluginval on Windows). Always replaced by the newest build.
+
+            - **macOS (Intel + Apple Silicon):** `Epsilon-Cohesion-*-macOS.pkg` — double-click; installs
+              VST3 → /Library/Audio/Plug-Ins/VST3, AU → /Library/Audio/Plug-Ins/Components,
+              Standalone → /Applications. Unsigned until M6: right-click the .pkg → Open (see INSTALL-macOS.txt).
+            - **Windows:** `Epsilon-Cohesion-Windows-x64.zip` — unzip, right-click `install-windows.ps1` → Run with PowerShell.
+            - **Projucer project:** `Epsilon-Cohesion-Projucer.zip` — unzip, double-click `EpsilonCohesion.jucer`
+              (JUCE 9.0.6 and pre-generated Builds/ included).
+          files: rel/*
+      - name: Move the "latest" tag to this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PATCH "repos/${{ github.repository }}/git/refs/tags/latest" -f sha="${{ github.sha }}" -F force=true \
+            || gh api -X POST "repos/${{ github.repository }}/git/refs" -f ref=refs/tags/latest -f sha="${{ github.sha }}"

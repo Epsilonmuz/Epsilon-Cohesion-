@@ -59,12 +59,14 @@ Native **Monitor** mode is implemented and verified in CI on Linux, macOS Intel 
 
 ## Install (no build)
 
-Download the latest CI artifacts from the **Actions** tab:
-- **macOS:** `Epsilon-Cohesion-macOS-universal` → run the `.pkg` (installs the VST3, AU and Standalone).
-- **Windows:** `Epsilon-Cohesion-Windows-x64` → run `install-windows.ps1`.
-- **Projucer:** `Epsilon-Cohesion-Projucer` → unzip and double-click `EpsilonCohesion.jucer` (JUCE 9.0.6 and pre-generated `Builds/` included).
+**Download page (always the newest build):** https://github.com/Epsilonmuz/Epsilon-Cohesion-/releases/tag/latest
 
-Builds are unsigned until M6; see `INSTALL.txt` in each artifact.
+Every push to `main` that passes CI replaces these files:
+- **macOS (Intel + Apple Silicon):** `Epsilon-Cohesion-<version>-macOS.pkg` → double-click. Installs the VST3, AU and Standalone into the right folders.
+- **Windows:** `Epsilon-Cohesion-Windows-x64.zip` → unzip, right-click `install-windows.ps1` → Run with PowerShell.
+- **Projucer:** `Epsilon-Cohesion-Projucer.zip` → unzip and double-click `EpsilonCohesion.jucer` (JUCE 9.0.6 and pre-generated `Builds/` included).
+
+Builds are unsigned until M6; see `INSTALL-macOS.txt` on the release.
 
 ## Build from source
 
