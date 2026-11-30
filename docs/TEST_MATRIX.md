@@ -81,6 +81,7 @@ Rule (handoff §07): no claim without logs. Every row names the test, what it pr
 
 | Run | Commit | Linux Release + pluginval s8 | Linux ASan+UBSan | Linux TSan | macOS Intel (i7-8700B) | macOS ARM | Windows | Projucer → Xcode |
 |---|---|---|---|---|---|---|---|---|
+| 46496965076 | `906dbd1` (main) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ Debug build of the generated Xcode project; bundle uploaded |
 | 46481412556 | `33c6f41` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ header paths (fixed next commit) |
 | 46478483800 | `09e8467` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | not run (no hosted runner) |
 | 46477298997 | `8d16e6c` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ i386 architecture (fixed `09e8467`) |
@@ -92,6 +93,6 @@ macOS Intel (`macos-15-intel`, i7-8700B, Apple clang 17, Xcode 16.4): universal 
 
 ## Pending (needs CI run or owner)
 
-- [ ] Projucer → Xcode Debug build green in CI (fix pushed; the CI step now keeps the full xcodebuild log)
+- [x] Projucer → Xcode Debug build green in CI (run 46496965076 on main)
 - [ ] FL Studio local validation (owner): insert on Master, null test against an inverted copy, meters move, no CPU spikes
 - [ ] Eight-hour stress test (M3 gate, when processing exists)
